@@ -108,6 +108,18 @@ substitutes from; substitution is strict, a missing variable breaks the whole Ku
 - Keep lists sorted alphabetically: `kustomization.yaml` resources, namespace/group lists, hosts, Authelia domains.
 - Prefer the simplest setup that works; maintainability beats fine-grained tightness.
 
+## Writing Style (ASD-STE100)
+
+Write all text for this repo in Simplified Technical English (ASD-STE100): chat replies, PR descriptions, commit
+messages, code comments, and notes in `migration/`. If the `asd-ste100` skill is available, use it.
+
+- Use the STE-flavored mode for replies, PR descriptions, commit messages, comments and notes.
+- Use the strict mode for procedures, instructions and error text.
+- Use short sentences: max. 20 words for instructions, max. 25 words for descriptions.
+- Use active voice and simple tenses. Do not use semicolons or phrasal verbs.
+- Write one instruction per sentence. Use a list for 3 or more steps or conditions.
+- Keep all numbers, conditions, scope and hedges ("may", "could"). Do not add facts.
+
 ## NetworkPolicies (policy groups)
 
 Ingress-only policies that reference **namespace labels `policy-group/<group>: "true"` only**, never namespace names.
