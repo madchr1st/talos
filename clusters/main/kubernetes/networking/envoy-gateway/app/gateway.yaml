@@ -1,5 +1,5 @@
-# Envoy Gateway pilot: one internal Gateway on its own IP next to Traefik (migration/GATEWAY-API.md).
-# Test with curl --resolve <host>:443:${ENVOY_PILOT_IP}; no DNS points here.
+# Envoy Gateway next to Traefik (migration/ENVOY-SWITCH.md). Internal Gateway on its own IP; LAN DNS (blocky
+# customDNS) decides whether the domain points at Traefik or here. Test: curl --resolve <host>:443:${ENVOY_INTERNAL_IP}
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:
@@ -10,25 +10,35 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: EnvoyProxy
 metadata:
-  name: pilot
+  name: internal
   namespace: envoy-gateway-system
 spec:
   provider:
     type: Kubernetes
     kubernetes:
       envoyDeployment:
-        replicas: 1
+        replicas: 2
+        container:
+          # pilot proxy used ~21Mi; no CPU limit (KRR convention)
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      envoyPDB:
+        minAvailable: 1
       envoyService:
         annotations:
           metallb.io/ip-allocated-from-pool: main
-          metallb.io/loadBalancerIPs: ${ENVOY_PILOT_IP}
+          metallb.io/loadBalancerIPs: ${ENVOY_INTERNAL_IP}
         # keep the client source IP (as on Traefik)
         externalTrafficPolicy: Local
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: pilot
+  name: internal
   namespace: envoy-gateway-system
 spec:
   gatewayClassName: envoy
@@ -36,7 +46,7 @@ spec:
     parametersRef:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
-      name: pilot
+      name: internal
   listeners:
     - name: web
       port: 80
@@ -57,7 +67,7 @@ spec:
         namespaces:
           from: All
 ---
-# HTTP -> HTTPS for every host on the pilot Gateway
+# HTTP -> HTTPS for every host on the internal Gateway
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -65,7 +75,7 @@ metadata:
   namespace: envoy-gateway-system
 spec:
   parentRefs:
-    - name: pilot
+    - name: internal
       sectionName: web
   rules:
     - filters:
@@ -79,20 +89,28 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
-  name: pilot
+  name: internal
   namespace: envoy-gateway-system
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: pilot
+      name: internal
   headers:
     # Drop a client-supplied X-Forwarded-For before Envoy appends the real source address. Otherwise a client can
     # fake its IP towards the apps and Authelia (e.g. pretend to be in the haller-home network). Tested: spoofed
     # value ignored, Authelia sees the real client.
+    # Also drop client-supplied identity headers: Envoy's extAuth headersToBackend only overwrites a header when
+    # Authelia returns it, and on anonymous decisions (bypass rules, e.g. the global /api bypass) it returns none,
+    # so a client's own Remote-User would reach the app (Paperless trusts it: PAPERLESS_ENABLE_HTTP_REMOTE_USER).
+    # Traefik's forward-auth deletes these itself (authResponseHeaders).
     earlyRequestHeaders:
       remove:
         - X-Forwarded-For
+        - Remote-User
+        - Remote-Groups
+        - Remote-Email
+        - Remote-Name
     lateResponseHeaders:
       set:
         - name: Strict-Transport-Security

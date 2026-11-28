@@ -1,4 +1,4 @@
-# Envoy Gateway pilot (migration/GATEWAY-API.md): runs next to Traefik on its own IP, own GatewayClass.
+# Envoy Gateway next to Traefik (migration/ENVOY-SWITCH.md): own IPs, own GatewayClass.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
