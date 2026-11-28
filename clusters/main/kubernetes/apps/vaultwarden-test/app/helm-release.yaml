@@ -265,13 +265,13 @@ spec:
             enabled: true
             middlewares:
               - name: forward-auth-authelia
-      # Envoy Gateway pilot (migration/GATEWAY-API.md): same host on the pilot Gateway (own IP, no DNS), Authelia via a
+      # Envoy Gateway (migration/ENVOY-SWITCH.md): same host on the Envoy internal Gateway, Authelia via a
       # SecurityPolicy (-> Authelia /api/authz/ext-authz/). Test with curl --resolve.
       envoy:
         enabled: true
         primary: false
         kind: HTTPRoute
-        gateway: pilot
+        gateway: internal
         gatewayNamespace: envoy-gateway-system
         hostnames:
           - bitwarden-test.${DOMAIN_0}
