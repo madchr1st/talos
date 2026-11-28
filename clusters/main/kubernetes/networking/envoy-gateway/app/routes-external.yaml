@@ -1,0 +1,244 @@
+# External Envoy Gateway routes (migration/ENVOY-SWITCH.md), one per app with a Traefik external route today.
+# Plain HTTPRoutes here, not chart routes: a values change in a TrueCharts app is a Helm upgrade, and the chart's
+# helm-revision pod label then restarts every pod of the app (2026-11-28 iSCSI incident).
+# The namespaces need the gateway/external label (external Gateway opt-in). Authelia policy as on the internal
+# routes; the ReferenceGrant in referencegrant.yaml already covers syncthing and both vaultwardens.
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: authelia-envoy-ext
+  namespace: authelia
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - sso.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: authelia
+          port: 9091
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: firefox-syncserver-envoy-ext
+  namespace: firefox-syncserver
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - firefox-sync.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: firefox-syncserver
+          port: 10051
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: immich-envoy-ext
+  namespace: immich
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - photos.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: immich
+          port: 10323
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: jellyfin-envoy-ext
+  namespace: jellyfin
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - jellyfin.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: jellyfin
+          port: 8096
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: jellyseerr-envoy-ext
+  namespace: jellyseerr
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - jellyseerr.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: jellyseerr
+          port: 10241
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ntfy-envoy-ext
+  namespace: ntfy
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - ntfy.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: ntfy
+          port: 10222
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: seerr-envoy-ext
+  namespace: seerr
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - request.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: seerr
+          port: 10241
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: syncthing-envoy-ext
+  namespace: syncthing
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - sync.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: syncthing
+          port: 8384
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: syncthing-envoy-ext
+  namespace: syncthing
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: syncthing-envoy-ext
+  extAuth:
+    failOpen: false
+    headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
+    http:
+      backendRefs:
+        - name: authelia
+          namespace: authelia
+          port: 9091
+      path: /api/authz/ext-authz/
+      headersToBackend: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tandoor-envoy-ext
+  namespace: tandoor
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - tandoor.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: tandoor-tandoor-recipes
+          port: 10029
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vaultwarden-prod-envoy-ext
+  namespace: vaultwarden-prod
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - bitwarden.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: vaultwarden-prod
+          port: 10102
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: vaultwarden-prod-envoy-ext
+  namespace: vaultwarden-prod
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: vaultwarden-prod-envoy-ext
+  extAuth:
+    failOpen: false
+    headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
+    http:
+      backendRefs:
+        - name: authelia
+          namespace: authelia
+          port: 9091
+      path: /api/authz/ext-authz/
+      headersToBackend: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vaultwarden-test-envoy-ext
+  namespace: vaultwarden-test
+spec:
+  parentRefs:
+    - name: external
+      namespace: envoy-gateway-system
+  hostnames:
+    - bitwarden-test.${DOMAIN_0}
+  rules:
+    - backendRefs:
+        - name: vaultwarden-test
+          port: 10102
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: vaultwarden-test-envoy-ext
+  namespace: vaultwarden-test
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: vaultwarden-test-envoy-ext
+  extAuth:
+    failOpen: false
+    headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
+    http:
+      backendRefs:
+        - name: authelia
+          namespace: authelia
+          port: 9091
+      path: /api/authz/ext-authz/
+      headersToBackend: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]

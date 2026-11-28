@@ -1,4 +1,4 @@
-# Envoy Gateway next to Traefik (migration/ENVOY-SWITCH.md). Internal Gateway on its own IP; LAN DNS (blocky
+# Envoy Gateway (migration/ENVOY-SWITCH.md). Internal Gateway on its own IP; LAN DNS (blocky
 # customDNS) decides whether the domain points at Traefik or here. Test: curl --resolve <host>:443:${ENVOY_INTERNAL_IP}
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
@@ -104,6 +104,116 @@ spec:
     # Authelia returns it, and on anonymous decisions (bypass rules, e.g. the global /api bypass) it returns none,
     # so a client's own Remote-User would reach the app (Paperless trusts it: PAPERLESS_ENABLE_HTTP_REMOTE_USER).
     # Traefik's forward-auth deletes these itself (authResponseHeaders).
+    earlyRequestHeaders:
+      remove:
+        - X-Forwarded-For
+        - Remote-User
+        - Remote-Groups
+        - Remote-Email
+        - Remote-Name
+    lateResponseHeaders:
+      set:
+        - name: Strict-Transport-Security
+          value: max-age=63072000
+        - name: X-Content-Type-Options
+          value: nosniff
+        - name: Referrer-Policy
+          value: same-origin
+---
+# External Gateway: Internet-facing; the router forwards WAN 443 to ${ENVOY_EXTERNAL_IP}:443. Separate proxy and IP
+# from the internal Gateway, so internal-only apps are never reachable from outside.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: external
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 2
+        container:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      envoyPDB:
+        minAvailable: 1
+      envoyService:
+        annotations:
+          metallb.io/ip-allocated-from-pool: main
+          metallb.io/loadBalancerIPs: ${ENVOY_EXTERNAL_IP}
+        # keep the client source IP (Cloudflare edge or direct client, as on Traefik)
+        externalTrafficPolicy: Local
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: external
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: external
+  listeners:
+    - name: web
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: websecure
+      port: 443
+      protocol: HTTPS
+      hostname: "*.${DOMAIN_0}"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: certificate-issuer-domain-0-wildcard
+      # opt-in: only namespaces labelled gateway/external: "true" can attach routes (public exposure is explicit)
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              gateway/external: "true"
+---
+# HTTP -> HTTPS for every host on the external Gateway
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: https-redirect-external
+  namespace: envoy-gateway-system
+spec:
+  parentRefs:
+    - name: external
+      sectionName: web
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+---
+# Same client handling as on the internal Gateway (see ClientTrafficPolicy internal). Cloudflare's X-Forwarded-For
+# is dropped too, so apps see the Cloudflare edge as client, as with Traefik.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: external
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: external
+  headers:
     earlyRequestHeaders:
       remove:
         - X-Forwarded-For
