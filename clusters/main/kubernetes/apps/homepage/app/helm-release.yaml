@@ -31,28 +31,6 @@ spec:
     keepHistory: false
   values:
     TZ: Europe/Zurich
-    ingress:
-      main:
-        enabled: false
-        primary: true
-        ingressClassName: traefik-internal
-        hosts:
-          - host: homepage.${DOMAIN_0}
-            paths:
-              - path: /
-                pathType: Prefix
-        integrations:
-          certManager:
-            enabled: true
-            certificateIssuer: domain-0-le-prod
-          traefik:
-            enabled: true
-            entrypoints:
-              - websecure
-            middlewares:
-              - name: forward-auth-authelia
-                namespace: authelia
-                expandObjectName: false
     # Config lives in Git (configmap); edit services/bookmarks here. Widgets with API keys: HOMEPAGE_VAR_* from a secret later.
     forceConfigFromValues: true
     persistence:
@@ -257,14 +235,10 @@ spec:
                     href: https://hubble.${DOMAIN_0}
                     icon: cilium.png
                     description: Network flows
-                - Traefik internal:
-                    href: https://traefik-internal.${DOMAIN_0}
-                    icon: traefik.png
-                    description: Ingress (LAN)
-                - Traefik external:
-                    href: https://traefik-external.${DOMAIN_0}
-                    icon: traefik.png
-                    description: Ingress (internet)
+                - Envoy Gateway:
+                    href: https://grafana.${DOMAIN_0}/d/heHhNSFf6Na8vIZWRs8H
+                    icon: grafana.png
+                    description: Gateway traffic (Grafana)
                 - ntfy:
                     href: https://ntfy.${DOMAIN_0}
                     icon: ntfy.png
@@ -329,25 +303,13 @@ spec:
               - namespaceSelector:
                   matchLabels:
                     policy-group/monitoring: "true"
-    # Gateway API (migration/GATEWAY-API.md): HTTPRoute on the internal Gateway, TLS by its wildcard listener.
-    # A route can only use middlewares in its own namespace: local copy of authelia/forward-auth-authelia below.
+    # Envoy Gateway (migration/ENVOY-SWITCH.md): TLS by the wildcard on the Gateway listener; security headers and
+    # client-header cleanup by the Gateway's ClientTrafficPolicy; Authelia by a SecurityPolicy (integrations.envoy).
     route:
-      main:
-        enabled: true
-        kind: HTTPRoute
-        gateway: internal
-        gatewayNamespace: traefik-internal
-        hostnames:
-          - homepage.${DOMAIN_0}
-        integrations:
-          traefik:
-            enabled: true
-            middlewares:
-              - name: forward-auth-authelia
-      # Envoy internal Gateway (migration/ENVOY-SWITCH.md), next to the Traefik routes until the switch
+      # Envoy internal Gateway (LAN)
       envoy:
         enabled: true
-        primary: false
+        primary: true
         kind: HTTPRoute
         gateway: internal
         gatewayNamespace: envoy-gateway-system
@@ -382,17 +344,3 @@ spec:
                     - Remote-Groups
                     - Remote-Email
                     - Remote-Name
-    # not the chart's auth.type integration: it hardcodes trustForwardHeader: true
-    ingressMiddlewares:
-      traefik:
-        forward-auth-authelia:
-          enabled: true
-          type: forward-auth
-          data:
-            address: http://authelia.authelia.svc.cluster.local:9091/api/authz/forward-auth
-            trustForwardHeader: false
-            authResponseHeaders:
-              - Remote-User
-              - Remote-Groups
-              - Remote-Name
-              - Remote-Email

@@ -74,21 +74,6 @@ spec:
             memory: 64Mi
       # UI behind Authelia (dedicated rule without the /api bypass: the API can create silences)
       route:
-        # Gateway API (migration/GATEWAY-API.md): TLS by the wildcard on the internal Gateway listener
-        main:
-          enabled: true
-          hostnames:
-            - alertmanager.${DOMAIN_0}
-          parentRefs:
-            - name: internal
-              namespace: traefik-internal
-          filters:
-            # Authelia: copy in this namespace (networking/traefik-internal/app/routes.yaml)
-            - type: ExtensionRef
-              extensionRef:
-                group: traefik.io
-                kind: Middleware
-                name: forward-auth-authelia
         envoy:
           # Envoy internal Gateway (migration/ENVOY-SWITCH.md); Authelia: SecurityPolicy in networking/envoy-gateway/app/routes.yaml
           enabled: true
@@ -110,7 +95,7 @@ spec:
       enabled: false
     prometheus:
       prometheusSpec:
-        # generatorURL of every alert ("Source:" link in the ntfy message) -> the UI behind traefik-internal (LAN/VPN)
+        # generatorURL of every alert ("Source:" link in the ntfy message) -> the UI behind the Envoy internal Gateway (LAN/VPN)
         externalUrl: https://prometheus.${DOMAIN_0}/
         disableCompaction: true
         podMonitorSelectorNilUsesHelmValues: false
@@ -147,21 +132,6 @@ spec:
               storageClassName: truenas-iscsi
       # UI behind Authelia (dedicated rule without the /api bypass: the admin API is enabled)
       route:
-        # Gateway API (migration/GATEWAY-API.md): TLS by the wildcard on the internal Gateway listener
-        main:
-          enabled: true
-          hostnames:
-            - prometheus.${DOMAIN_0}
-          parentRefs:
-            - name: internal
-              namespace: traefik-internal
-          filters:
-            # Authelia: copy in this namespace (networking/traefik-internal/app/routes.yaml)
-            - type: ExtensionRef
-              extensionRef:
-                group: traefik.io
-                kind: Middleware
-                name: forward-auth-authelia
         envoy:
           # Envoy internal Gateway (migration/ENVOY-SWITCH.md); Authelia: SecurityPolicy in networking/envoy-gateway/app/routes.yaml
           enabled: true

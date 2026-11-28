@@ -41,49 +41,6 @@ spec:
     database:
       type: postgresql
       wal: true
-    ingress:
-      main:
-        enabled: false
-        hosts:
-          - host: bitwarden-test.${DOMAIN_0}
-            paths:
-              - path: /
-                pathType: Prefix
-        ingressClassName: traefik-internal
-        integrations:
-          certManager:
-            certificateIssuer: domain-0-le-prod
-            enabled: true
-          traefik:
-            enabled: true
-            entrypoints:
-              - websecure
-            forceTLS: true
-            middlewares:
-              - name: forward-auth-authelia
-                namespace: authelia
-                expandObjectName: false
-      ext:
-        enabled: false
-        hosts:
-          - host: bitwarden-test.${DOMAIN_0}
-            paths:
-              - path: /
-                pathType: Prefix
-        ingressClassName: traefik-external
-        integrations:
-          certManager:
-            certificateIssuer: domain-0-le-prod
-            enabled: true
-          traefik:
-            enabled: true
-            entrypoints:
-              - websecure
-            forceTLS: true
-            middlewares:
-              - name: forward-auth-authelia
-                namespace: authelia
-                expandObjectName: false
     persistence:
       data:
         autoPermissions:
@@ -236,40 +193,14 @@ spec:
           pgVersion: 16
           pooler:
             enabled: false
-    # Gateway API pilot (migration/GATEWAY-API.md): HTTPRoutes on the internal/external Gateway, TLS by the
-    # wildcard certificate on the Gateway listener. Authelia via the namespace-local middleware below (a route
-    # can only use middlewares in its own namespace). Rollback: ingress.*.enabled true, route.* false.
+    # Envoy Gateway (migration/ENVOY-SWITCH.md): TLS by the wildcard on the Gateway listener; security headers and
+    # client-header cleanup by the Gateway's ClientTrafficPolicy; Authelia by a SecurityPolicy (integrations.envoy).
     route:
-      main:
-        enabled: true
-        kind: HTTPRoute
-        gateway: internal
-        gatewayNamespace: traefik-internal
-        hostnames:
-          - bitwarden-test.${DOMAIN_0}
-        integrations:
-          traefik:
-            enabled: true
-            middlewares:
-              - name: forward-auth-authelia
-      ext:
-        enabled: true
-        primary: false
-        kind: HTTPRoute
-        gateway: external
-        gatewayNamespace: traefik-external
-        hostnames:
-          - bitwarden-test.${DOMAIN_0}
-        integrations:
-          traefik:
-            enabled: true
-            middlewares:
-              - name: forward-auth-authelia
       # Envoy Gateway (migration/ENVOY-SWITCH.md): same host on the Envoy internal Gateway, Authelia via a
       # SecurityPolicy (-> Authelia /api/authz/ext-authz/). Test with curl --resolve.
       envoy:
         enabled: true
-        primary: false
+        primary: true
         kind: HTTPRoute
         gateway: internal
         gatewayNamespace: envoy-gateway-system
@@ -305,18 +236,3 @@ spec:
                     - Remote-Groups
                     - Remote-Email
                     - Remote-Name
-    # Copy of authelia/forward-auth-authelia for the routes. Not the chart's auth.type integration: it hardcodes
-    # trustForwardHeader: true; false keeps Authelia's view independent of any client-supplied X-Forwarded-* header.
-    ingressMiddlewares:
-      traefik:
-        forward-auth-authelia:
-          enabled: true
-          type: forward-auth
-          data:
-            address: http://authelia.authelia.svc.cluster.local:9091/api/authz/forward-auth
-            trustForwardHeader: false
-            authResponseHeaders:
-              - Remote-User
-              - Remote-Groups
-              - Remote-Name
-              - Remote-Email

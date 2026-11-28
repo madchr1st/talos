@@ -81,12 +81,6 @@ spec:
             # renovate: depName="Metallb"
             id: 20162
             revision: 6
-        traefik:
-          enabled: true
-          marketplace:
-            # renovate: depName="Traefik Official Standalone Dashboard"
-            id: 17346
-            revision: 9
     #
     # workload config
     workload:
@@ -336,26 +330,13 @@ spec:
               - get
               - watch
               - list
-    # Gateway API (migration/GATEWAY-API.md): TLS by the wildcard on the Gateway listener; integrations.traefik.enabled
-    # keeps the chart's tc-basic-secure-headers middleware.
+    # Envoy Gateway (migration/ENVOY-SWITCH.md): TLS by the wildcard on the Gateway listener; security headers and
+    # client-header cleanup by the Gateway's ClientTrafficPolicy; Authelia by a SecurityPolicy (integrations.envoy).
     route:
-      main:
-        enabled: true
-        primary: true
-        kind: HTTPRoute
-        gateway: internal
-        gatewayNamespace: traefik-internal
-        hostnames:
-          - grafana.${DOMAIN_0}
-        targetSelector:
-          main: main
-        integrations:
-          traefik:
-            enabled: true
-      # Envoy internal Gateway (migration/ENVOY-SWITCH.md), next to the Traefik routes until the switch
+      # Envoy internal Gateway (LAN)
       envoy:
         enabled: true
-        primary: false
+        primary: true
         kind: HTTPRoute
         gateway: internal
         gatewayNamespace: envoy-gateway-system

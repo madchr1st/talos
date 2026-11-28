@@ -101,7 +101,7 @@ spec:
               - namespaceSelector:
                   matchLabels:
                     policy-group/monitoring: "true"
-    # Allowed Hosts: public names (Traefik) + in-cluster service names (Prowlarr, Seerr, Unpackerr, exportarr); localhost and the pod hostname are always allowed
+    # Allowed Hosts: public names (Envoy Gateway) + in-cluster service names (Prowlarr, Seerr, Unpackerr, exportarr); localhost and the pod hostname are always allowed
     workload:
       main:
         podSpec:
@@ -109,27 +109,13 @@ spec:
             main:
               env:
                 RADARR__SERVER__ALLOWEDHOSTS: radarr.${DOMAIN_0},movies.${DOMAIN_0},radarr,radarr.radarr.svc,radarr.radarr.svc.cluster.local
-    # Gateway API (migration/GATEWAY-API.md): TLS by the wildcard on the Gateway listener; integrations.traefik.enabled
-    # keeps the chart's tc-basic-secure-headers middleware. Authelia: namespace-local middleware copy (ingressMiddlewares).
+    # Envoy Gateway (migration/ENVOY-SWITCH.md): TLS by the wildcard on the Gateway listener; security headers and
+    # client-header cleanup by the Gateway's ClientTrafficPolicy; Authelia by a SecurityPolicy (integrations.envoy).
     route:
-      main:
-        enabled: true
-        primary: true
-        kind: HTTPRoute
-        gateway: internal
-        gatewayNamespace: traefik-internal
-        hostnames:
-          - radarr.${DOMAIN_0}
-          - movies.${DOMAIN_0}
-        integrations:
-          traefik:
-            enabled: true
-            middlewares:
-              - name: forward-auth-authelia
-      # Envoy internal Gateway (migration/ENVOY-SWITCH.md), next to the Traefik routes until the switch
+      # Envoy internal Gateway (LAN)
       envoy:
         enabled: true
-        primary: false
+        primary: true
         kind: HTTPRoute
         gateway: internal
         gatewayNamespace: envoy-gateway-system
@@ -165,16 +151,3 @@ spec:
                     - Remote-Groups
                     - Remote-Email
                     - Remote-Name
-    ingressMiddlewares:
-      traefik:
-        forward-auth-authelia:
-          enabled: true
-          type: forward-auth
-          data:
-            address: http://authelia.authelia.svc.cluster.local:9091/api/authz/forward-auth
-            trustForwardHeader: false
-            authResponseHeaders:
-              - Remote-User
-              - Remote-Groups
-              - Remote-Name
-              - Remote-Email
