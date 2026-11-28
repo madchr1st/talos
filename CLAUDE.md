@@ -107,6 +107,11 @@ substitutes from; substitution is strict, a missing variable breaks the whole Ku
 - `*.secret.yaml` — SOPS-encrypted Kubernetes Secret manifests.
 - Keep lists sorted alphabetically: `kustomization.yaml` resources, namespace/group lists, hosts, Authelia domains.
 - Prefer the simplest setup that works; maintainability beats fine-grained tightness.
+- Every values change of a TrueCharts app is a Helm upgrade. The chart puts the label `helm-revision` into the pod
+  template, so each upgrade restarts all pods of the app, whatever changed. Apps with iSCSI volumes then stage their
+  volumes again, and many parallel stagings block each other (csi-lib-iscsi: max. 3 s per `iscsiadm` call).
+  A change to many apps with volumes must roll out in steps of max. 2 apps. Prefer plain manifests (for example
+  HTTPRoutes) when they avoid a Helm upgrade.
 
 ## Writing Style (ASD-STE100)
 
