@@ -126,10 +126,16 @@ Every app allows its own namespace plus `cnpg-operator`, `ingress` and `monitori
 
 To add an app or caller: put the namespace into the group (label in its `namespace.yaml`) and list the group for the target.
 
-## Ingress Classes
+## Gateways (Gateway API, no Ingresses)
 
-- `traefik-internal` — LAN-only (do not port-forward)
-- `traefik-external` — Internet-facing (port-forward at router)
+Apps use HTTPRoutes (TrueCharts `route.<name>`), TLS by the wildcard certificate on the Gateway listeners.
+
+- `traefik-internal/internal` — LAN-only (do not port-forward); accepts routes from all namespaces
+- `traefik-external/external` — Internet-facing (router forwards WAN 443 to its IP); **opt-in**: only namespaces
+  labelled `gateway/external: "true"` (in their `namespace.yaml`) can attach routes. A route in an unlabelled
+  namespace shows `Accepted: False` (`NotAllowedByListeners`).
+
+A public app needs both: the `gateway/external` namespace label and a route with `gateway: external`.
 
 ## Right-sizing (KRR)
 

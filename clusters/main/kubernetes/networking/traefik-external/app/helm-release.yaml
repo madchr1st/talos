@@ -124,14 +124,22 @@ spec:
         web:
           port: 8000
           protocol: HTTP
+          # opt-in: only namespaces labelled gateway/external: "true" can attach routes (public exposure is explicit)
           namespacePolicy:
-            from: All
+            from: Selector
+            selector:
+              matchLabels:
+                gateway/external: "true"
         websecure:
           port: 8443
           hostname: '*.${DOMAIN_0}'
           protocol: HTTPS
           mode: Terminate
+          # opt-in: only namespaces labelled gateway/external: "true" can attach routes (public exposure is explicit)
           namespacePolicy:
-            from: All
+            from: Selector
+            selector:
+              matchLabels:
+                gateway/external: "true"
           certificateRefs:
             - name: certificate-issuer-domain-0-wildcard

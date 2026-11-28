@@ -3,4 +3,5 @@ kind: Namespace
 metadata:
   name: seerr
   labels:
+    gateway/external: "true"
     policy-group/media: "true"

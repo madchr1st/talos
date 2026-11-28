@@ -3,4 +3,5 @@ kind: Namespace
 metadata:
   name: authelia
   labels:
+    gateway/external: "true"
     policy-group/ldap-clients: "true"
