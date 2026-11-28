@@ -6,3 +6,4 @@ resources:
   - namespace.yaml
   - podmonitor.yaml
   - referencegrant.yaml
+  - routes.yaml

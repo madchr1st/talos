@@ -170,6 +170,44 @@ spec:
             enabled: true
             middlewares:
               - name: forward-auth-authelia
+      # Envoy internal Gateway (migration/ENVOY-SWITCH.md), next to the Traefik routes until the switch
+      envoy:
+        enabled: true
+        primary: false
+        kind: HTTPRoute
+        gateway: internal
+        gatewayNamespace: envoy-gateway-system
+        hostnames:
+          - papierlos.${DOMAIN_0}
+        integrations:
+          envoy:
+            enabled: true
+            # = auth.type authelia + x-forwarded-for (real client IP for Authelia; the Gateway's ClientTrafficPolicy
+            # drops client-supplied values, so it can't be spoofed)
+            securityPolicy:
+              extAuth:
+                failOpen: false
+                headersToExtAuth:
+                  - accept
+                  - sec-fetch-mode
+                  - sec-fetch-dest
+                  - x-requested-with
+                  - cookie
+                  - authorization
+                  - proxy-authorization
+                  - x-forwarded-proto
+                  - x-forwarded-for
+                http:
+                  backendRefs:
+                    - name: authelia
+                      namespace: authelia
+                      port: 9091
+                  path: /api/authz/ext-authz/
+                  headersToBackend:
+                    - Remote-User
+                    - Remote-Groups
+                    - Remote-Email
+                    - Remote-Name
     ingressMiddlewares:
       traefik:
         forward-auth-authelia:

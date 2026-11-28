@@ -162,6 +162,15 @@ spec:
         integrations:
           traefik:
             enabled: true
+      # Envoy internal Gateway (migration/ENVOY-SWITCH.md), next to the Traefik routes until the switch
+      envoy:
+        enabled: true
+        primary: false
+        kind: HTTPRoute
+        gateway: internal
+        gatewayNamespace: envoy-gateway-system
+        hostnames:
+          - home-assistant.${DOMAIN_0}
     ingressMiddlewares:
       traefik:
         forward-auth-authelia:
