@@ -1,4 +1,4 @@
-# External Envoy Gateway routes (migration/ENVOY-SWITCH.md), one per app with a Traefik external route today.
+# External Envoy Gateway routes (migration/ENVOY-SWITCH.md): the apps reachable from the internet.
 # Plain HTTPRoutes here, not chart routes: a values change in a TrueCharts app is a Helm upgrade, and the chart's
 # helm-revision pod label then restarts every pod of the app (2026-11-28 iSCSI incident).
 # The namespaces need the gateway/external label (external Gateway opt-in). Authelia policy as on the internal

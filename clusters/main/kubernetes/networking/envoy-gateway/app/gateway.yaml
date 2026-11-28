@@ -1,5 +1,6 @@
-# Envoy Gateway (migration/ENVOY-SWITCH.md). Internal Gateway on its own IP; LAN DNS (blocky
-# customDNS) decides whether the domain points at Traefik or here. Test: curl --resolve <host>:443:${ENVOY_INTERNAL_IP}
+# Envoy Gateway (migration/ENVOY-SWITCH.md). Two Gateways on their own IPs:
+#   internal (LAN): blocky customDNS maps the domain to ${ENVOY_INTERNAL_IP}; never port-forward this IP.
+#   external (internet): the router forwards WAN 443 to ${ENVOY_EXTERNAL_IP}:443; gateway/external namespace opt-in.
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:
@@ -32,7 +33,7 @@ spec:
         annotations:
           metallb.io/ip-allocated-from-pool: main
           metallb.io/loadBalancerIPs: ${ENVOY_INTERNAL_IP}
-        # keep the client source IP (as on Traefik)
+        # keep the client source IP
         externalTrafficPolicy: Local
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -84,8 +85,8 @@ spec:
             scheme: https
             statusCode: 301
 ---
-# Gateway-wide client handling, the equivalent of what Traefik does at its entrypoint and in the chart's
-# tc-basic-secure-headers middleware (which Envoy routes don't get).
+# Gateway-wide client handling: header cleanup and security headers for every route (TrueCharts adds no security
+# headers to Envoy routes).
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
@@ -103,7 +104,6 @@ spec:
     # Also drop client-supplied identity headers: Envoy's extAuth headersToBackend only overwrites a header when
     # Authelia returns it, and on anonymous decisions (bypass rules, e.g. the global /api bypass) it returns none,
     # so a client's own Remote-User would reach the app (Paperless trusts it: PAPERLESS_ENABLE_HTTP_REMOTE_USER).
-    # Traefik's forward-auth deletes these itself (authResponseHeaders).
     earlyRequestHeaders:
       remove:
         - X-Forwarded-For
@@ -146,7 +146,7 @@ spec:
         annotations:
           metallb.io/ip-allocated-from-pool: main
           metallb.io/loadBalancerIPs: ${ENVOY_EXTERNAL_IP}
-        # keep the client source IP (Cloudflare edge or direct client, as on Traefik)
+        # keep the client source IP (Cloudflare edge or direct client)
         externalTrafficPolicy: Local
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -202,7 +202,7 @@ spec:
             statusCode: 301
 ---
 # Same client handling as on the internal Gateway (see ClientTrafficPolicy internal). Cloudflare's X-Forwarded-For
-# is dropped too, so apps see the Cloudflare edge as client, as with Traefik.
+# is dropped too, so apps see the Cloudflare edge as client.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:

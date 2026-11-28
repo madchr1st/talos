@@ -3,5 +3,3 @@ kind: Kustomization
 resources:
   - envoy-gateway/ks.yaml
   - tailscale/ks.yaml
-  - traefik-external/ks.yaml
-  - traefik-internal/ks.yaml

@@ -3,6 +3,6 @@ kind: Namespace
 metadata:
   name: envoy-gateway-system
   labels:
-    # the Envoy proxies run here and call the apps (and Authelia's ext-authz endpoint) like Traefik does
+    # the Envoy proxies run here and call the apps and Authelia's ext-authz endpoint
     policy-group/ingress: "true"
     policy-group/ingress-internal: "true"

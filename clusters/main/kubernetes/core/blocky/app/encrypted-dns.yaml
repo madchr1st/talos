@@ -2,8 +2,9 @@
 #   DoT: dns.${DOMAIN_0}:853 on the Blocky LoadBalancer IP (${BLOCKY_IP}), served by Blocky itself with this certificate.
 #        Android's default "Private DNS: Automatic" uses DoT to the DHCP-assigned DNS server on its own, falls back
 #        to plain DNS elsewhere -> no phone settings needed. Strict clients use the host name dns.${DOMAIN_0}.
-#   DoH: https://doh.${DOMAIN_0}/dns-query via traefik-internal, only /dns-query (Blocky's REST API stays internal).
-#        Blocky does not read X-Forwarded-For: DoH clients appear as the Traefik pod in Blocky's logs.
+#   DoH: https://doh.${DOMAIN_0}/dns-query via the Envoy internal Gateway (route blocky-doh-envoy in
+#        networking/envoy-gateway/app/routes.yaml), only /dns-query (Blocky's REST API stays internal).
+#        Blocky does not read X-Forwarded-For: DoH clients appear as the Envoy pod in Blocky's logs.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -17,25 +18,6 @@ spec:
   issuerRef:
     kind: ClusterIssuer
     name: domain-0-le-prod
----
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
-metadata:
-  name: blocky-doh
-  namespace: blocky
-  annotations:
-    kubernetes.io/ingress.class: traefik-internal
-spec:
-  entryPoints:
-    - websecure
-  routes:
-    - match: Host(`doh.${DOMAIN_0}`) && PathPrefix(`/dns-query`)
-      kind: Rule
-      services:
-        - name: blocky
-          port: 4000
-  tls:
-    secretName: dns-tls
 ---
 # Blocky reads its certificate only at start (blocky issue #311). cert-manager renews 30 days before expiry,
 # a weekly rolling restart (2 replicas -> no DNS gap) picks up the renewed certificate in time.

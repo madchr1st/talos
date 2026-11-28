@@ -49,8 +49,8 @@ spec:
             protocol: tcp
       k8sgateway:
         enabled: false
-    # k8s_gateway replaced by customDNS (values-sec.yaml): it doesn't see Traefik IngressRoutes and can answer
-    # with the external ingress IP; customDNS maps ${DOMAIN_0} and all subdomains to traefik-internal.
+    # k8s_gateway replaced by customDNS (values-sec.yaml): it can answer with the external gateway IP;
+    # customDNS maps ${DOMAIN_0} and all subdomains to the Envoy internal Gateway (ENVOY_INTERNAL_IP).
     k8sgateway:
       # -- list of processed domains
       domains:
