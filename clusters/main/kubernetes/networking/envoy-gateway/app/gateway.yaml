@@ -100,9 +100,17 @@ spec:
     # Drop a client-supplied X-Forwarded-For before Envoy appends the real source address. Otherwise a client can
     # fake its IP towards the apps and Authelia (e.g. pretend to be in the haller-home network). Tested: spoofed
     # value ignored, Authelia sees the real client.
+    # Also drop client-supplied identity headers: Envoy's extAuth headersToBackend only overwrites a header when
+    # Authelia returns it, and on anonymous decisions (bypass rules, e.g. the global /api bypass) it returns none,
+    # so a client's own Remote-User would reach the app (Paperless trusts it: PAPERLESS_ENABLE_HTTP_REMOTE_USER).
+    # Traefik's forward-auth deletes these itself (authResponseHeaders).
     earlyRequestHeaders:
       remove:
         - X-Forwarded-For
+        - Remote-User
+        - Remote-Groups
+        - Remote-Email
+        - Remote-Name
     lateResponseHeaders:
       set:
         - name: Strict-Transport-Security
