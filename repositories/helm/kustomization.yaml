@@ -17,7 +17,6 @@ resources:
   - nvidia-device-plugin.yaml
   - prometheus-community.yaml
   - spegel.yaml
-  - traefik.yaml
   - truecharts.yaml
   - truenas-csi.yaml
 # more goes here!

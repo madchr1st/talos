@@ -1,7 +1,7 @@
 ---
 # Replaces the chart's policy (web.networkPolicy.create: false), which opens the web UI port to all namespaces and
 # would let any pod skip Authelia. Ingress only, by policy group; kubelet probes (8081) are always allowed.
-#   9080 web UI: ingress-internal (traefik-internal), monitoring (Gatus)
+#   9080 web UI: ingress-internal (Envoy Gateway), monitoring (Gatus)
 #   8080 metrics: monitoring (Prometheus)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

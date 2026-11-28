@@ -64,7 +64,7 @@ The Kubernetes directory is layered with explicit dependencies:
 | `kube-system` | `kubernetes/kube-system/` | Core components: Cilium CNI, metrics-server, descheduler, kubelet-csr-approver |
 | `system` | `kubernetes/system/` | Platform infra: cert-manager, CloudNative-PG, Flux Operator (web UI `flux.${DOMAIN_0}`), MetalLB, kube-prometheus-stack, Spegel, truenas-csi (default StorageClass `truenas-iscsi`), VolSync |
 | `core` | `kubernetes/core/` | Cluster services: Blocky DNS, ClusterIssuers, MetalLB config, system-upgrade-controller |
-| `networking` | `kubernetes/networking/` | Ingress: traefik-internal/external, Tailscale |
+| `networking` | `kubernetes/networking/` | Envoy Gateway (internal and external Gateway), Tailscale |
 | `apps` | `kubernetes/apps/` | User applications: Authelia, LLDAP, Grafana, Vaultwarden, etc. |
 
 ## Adding a New Application
@@ -90,7 +90,7 @@ The repo is public: IPs, NAS paths, hostnames, e-mail addresses and group names 
 (SOPS) and are referenced as `${VAR}` in manifests. Never hardcode them.
 
 - Domains: `<app>.${DOMAIN_0}`
-- MetalLB IPs: `<APP>_IP` (e.g. `PLEX_IP`, `ADGUARD_IP`, `TRAEFIK_INTERNAL_IP`)
+- MetalLB IPs: `<APP>_IP` (e.g. `PLEX_IP`, `ADGUARD_IP`, `ENVOY_INTERNAL_IP`)
 - NFS: `server: ${NFS_SERVER_0}`, `path: ${NFS_PATH_<APP>_<VOLUME>}` (shared paths: `NFS_PATH_DOWNLOAD_CACHE`, `NFS_PATH_MEDIA_*`)
 - Networks: `PODNET`, `SVCNET`, `LAN_NET`
 - CNPG S3 backups: `credentials.mys3` from `${CNPG_BACKUP_AWS_S3_*}`
@@ -133,8 +133,8 @@ Every app allows its own namespace plus `cnpg-operator`, `ingress` and `monitori
 | Group | Members (callers) | Allowed into |
 |---|---|---|
 | `cnpg-operator` | cloudnative-pg | all apps |
-| `ingress` | traefik-external, traefik-internal | all apps |
-| `ingress-internal` | traefik-internal | internal-only apps (headlamp), Paperless web, traefik-external dashboard |
+| `ingress` | envoy-gateway-system (Envoy proxies) | all apps |
+| `ingress-internal` | envoy-gateway-system (Envoy proxies) | internal-only apps (headlamp), Paperless web, Flux web UI |
 | `ldap-clients` | authelia, jellyfin, syncthing | lldap |
 | `media` | apps that call other media apps (*arr, Seerr, Tautulli, Kometa, ...; not qbittorrent/flaresolverr/plex/jellyfin/tdarr) | media apps |
 | `monitoring` | gatus, kube-prometheus-stack | all apps |
@@ -143,16 +143,22 @@ Every app allows its own namespace plus `cnpg-operator`, `ingress` and `monitori
 
 To add an app or caller: put the namespace into the group (label in its `namespace.yaml`) and list the group for the target.
 
-## Gateways (Gateway API, no Ingresses)
+## Gateways (Envoy Gateway, Gateway API, no Ingresses)
 
-Apps use HTTPRoutes (TrueCharts `route.<name>`), TLS by the wildcard certificate on the Gateway listeners.
+Envoy Gateway (`networking/envoy-gateway/`, GatewayClass `envoy`) runs two Gateways in `envoy-gateway-system`, each
+with its own proxy and LoadBalancer IP. TLS by the wildcard certificate on the Gateway listeners. A ClientTrafficPolicy
+per Gateway drops client-supplied `X-Forwarded-For` and `Remote-*` headers and sets HSTS, nosniff and Referrer-Policy.
 
-- `traefik-internal/internal` — LAN-only (do not port-forward); accepts routes from all namespaces
-- `traefik-external/external` — Internet-facing (router forwards WAN 443 to its IP); **opt-in**: only namespaces
-  labelled `gateway/external: "true"` (in their `namespace.yaml`) can attach routes. A route in an unlabelled
-  namespace shows `Accepted: False` (`NotAllowedByListeners`).
-
-A public app needs both: the `gateway/external` namespace label and a route with `gateway: external`.
+- `internal` (`ENVOY_INTERNAL_IP`): LAN-only, never port-forward. Blocky `customDNS` maps the domain to this IP.
+  TrueCharts apps attach with `route.envoy` (`gateway: internal`, `gatewayNamespace: envoy-gateway-system`).
+- `external` (`ENVOY_EXTERNAL_IP`): Internet-facing, the router forwards WAN 443 to this IP on port 443.
+  **Opt-in**: only namespaces labelled `gateway/external: "true"` (in their `namespace.yaml`) can attach routes.
+  Routes are plain HTTPRoutes in `networking/envoy-gateway/app/routes-external.yaml` (no Helm upgrade of the app).
+  A route in an unlabelled namespace shows `Accepted: False` (`NotAllowedByListeners`).
+- A public app needs both: the `gateway/external` namespace label and a route in `routes-external.yaml`.
+- Authelia: a SecurityPolicy per route (`integrations.envoy.securityPolicy`, or written out for plain routes), with
+  the `auth.type: authelia` settings plus `x-forwarded-for`. The policy lives in the route's namespace. The
+  ReferenceGrants in `networking/envoy-gateway/app/referencegrant.yaml` must list that namespace (max. 16 per grant).
 
 ## Right-sizing (KRR)
 

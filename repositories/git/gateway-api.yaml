@@ -1,6 +1,7 @@
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/source.toolkit.fluxcd.io/gitrepository_v1.json
-# Gateway API CRDs (standard channel). The Traefik chart no longer ships them; Traefik >= 3.8 needs >= v1.7.0.
+# Gateway API CRDs (standard channel), used by Envoy Gateway (networking/envoy-gateway). Downgrades are blocked by
+# the safe-upgrades policy; Envoy Gateway v1.10 lists v1.6.1 but works with v1.7.0 (verified 2026-11-28).
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:

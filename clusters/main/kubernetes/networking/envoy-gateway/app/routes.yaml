@@ -129,50 +129,7 @@ spec:
       path: /api/authz/ext-authz/
       headersToBackend: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
 ---
-# Home Assistant code-server: the chart's addon supports a single route (still on Traefik until the switch).
-# It can edit the whole HA config: Authelia in front
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: home-assistant-codeserver-envoy
-  namespace: home-assistant
-spec:
-  parentRefs:
-    - name: internal
-      namespace: envoy-gateway-system
-  hostnames:
-    - home-assistant-edit.${DOMAIN_0}
-  rules:
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /
-      backendRefs:
-        - name: home-assistant-codeserver
-          port: 36107
----
-apiVersion: gateway.envoyproxy.io/v1alpha1
-kind: SecurityPolicy
-metadata:
-  name: home-assistant-codeserver-envoy
-  namespace: home-assistant
-spec:
-  targetRefs:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: home-assistant-codeserver-envoy
-  extAuth:
-    failOpen: false
-    headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
-    http:
-      backendRefs:
-        - name: authelia
-          namespace: authelia
-          port: 9091
-      path: /api/authz/ext-authz/
-      headersToBackend: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
----
-# Blocky DNS-over-HTTPS (was a Traefik IngressRoute in core/blocky/app/encrypted-dns.yaml); no Authelia, DoH clients can't log in
+# Blocky DNS-over-HTTPS; no Authelia, DoH clients can't log in
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
