@@ -3,4 +3,5 @@ kind: Namespace
 metadata:
   name: jellyseerr
   labels:
+    gateway/external: "true"
     policy-group/media: "true"
