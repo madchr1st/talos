@@ -89,6 +89,14 @@ spec:
                 group: traefik.io
                 kind: Middleware
                 name: forward-auth-authelia
+        envoy:
+          # Envoy internal Gateway (migration/ENVOY-SWITCH.md); Authelia: SecurityPolicy in networking/envoy-gateway/app/routes.yaml
+          enabled: true
+          hostnames:
+            - alertmanager.${DOMAIN_0}
+          parentRefs:
+            - name: internal
+              namespace: envoy-gateway-system
     # kube-apiserver-availability.rules (30-day SLO recording) needs ~200 s per run on this node (interval 180 s) and
     # fails permanently -> PrometheusRuleFailures. Only feeds the availability panel of the API server dashboard.
     defaultRules:
@@ -154,6 +162,14 @@ spec:
                 group: traefik.io
                 kind: Middleware
                 name: forward-auth-authelia
+        envoy:
+          # Envoy internal Gateway (migration/ENVOY-SWITCH.md); Authelia: SecurityPolicy in networking/envoy-gateway/app/routes.yaml
+          enabled: true
+          hostnames:
+            - prometheus.${DOMAIN_0}
+          parentRefs:
+            - name: internal
+              namespace: envoy-gateway-system
     prometheus-node-exporter:
       fullnameOverride: node-exporter
       prometheus:

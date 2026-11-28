@@ -104,6 +104,15 @@ spec:
         integrations:
           traefik:
             enabled: true
+      # Envoy internal Gateway (migration/ENVOY-SWITCH.md), next to the Traefik routes until the switch
+      envoy:
+        enabled: true
+        primary: false
+        kind: HTTPRoute
+        gateway: internal
+        gatewayNamespace: envoy-gateway-system
+        hostnames:
+          - request.${DOMAIN_0}
       ext:
         enabled: true
         primary: false

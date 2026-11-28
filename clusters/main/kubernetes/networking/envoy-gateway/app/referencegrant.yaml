@@ -1,15 +1,83 @@
-# The chart's Envoy auth integration renders a SecurityPolicy in the app namespace whose extAuth backend is the
-# Authelia Service: a cross-namespace reference, allowed here. Add a namespace per app on Envoy with auth.
+# Envoy Gateway SecurityPolicies (chart-rendered or networking/envoy-gateway/app/routes.yaml) live in the app
+# namespace and use the Authelia Service as extAuth backend: a cross-namespace reference, allowed here per namespace.
+# A ReferenceGrant takes at most 16 sources, hence two.
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: ReferenceGrant
 metadata:
-  name: envoy-ext-authz
+  name: envoy-ext-authz-apps
   namespace: authelia
 spec:
   from:
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy
+      namespace: gatus
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: headlamp
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: home-assistant
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: homepage
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: maintainerr
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: paperless-ngx
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: prowlarr
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: qbittorrent
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: radarr
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: sonarr
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: speedtest-tracker
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: syncthing
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: tautulli
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: tdarr
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: vaultwarden-prod
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
       namespace: vaultwarden-test
+  to:
+    - group: ""
+      kind: Service
+      name: authelia
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: envoy-ext-authz-system
+  namespace: authelia
+spec:
+  from:
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: flux-system
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: kube-prometheus-stack
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: kube-system
   to:
     - group: ""
       kind: Service
