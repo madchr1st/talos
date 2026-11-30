@@ -7,7 +7,7 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: authelia-envoy-ext
+  name: authelia-ext
   namespace: authelia
 spec:
   parentRefs:
@@ -23,7 +23,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: firefox-syncserver-envoy-ext
+  name: firefox-syncserver-ext
   namespace: firefox-syncserver
 spec:
   parentRefs:
@@ -39,7 +39,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: immich-envoy-ext
+  name: immich-ext
   namespace: immich
 spec:
   parentRefs:
@@ -55,7 +55,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: jellyfin-envoy-ext
+  name: jellyfin-ext
   namespace: jellyfin
 spec:
   parentRefs:
@@ -71,7 +71,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: jellyseerr-envoy-ext
+  name: jellyseerr-ext
   namespace: jellyseerr
 spec:
   parentRefs:
@@ -87,7 +87,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: ntfy-envoy-ext
+  name: ntfy-ext
   namespace: ntfy
 spec:
   parentRefs:
@@ -103,7 +103,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: seerr-envoy-ext
+  name: seerr-ext
   namespace: seerr
 spec:
   parentRefs:
@@ -119,7 +119,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: syncthing-envoy-ext
+  name: syncthing-ext
   namespace: syncthing
 spec:
   parentRefs:
@@ -135,13 +135,13 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
-  name: syncthing-envoy-ext
+  name: syncthing-ext
   namespace: syncthing
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: syncthing-envoy-ext
+      name: syncthing-ext
   extAuth:
     failOpen: false
     headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
@@ -156,7 +156,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: tandoor-envoy-ext
+  name: tandoor-ext
   namespace: tandoor
 spec:
   parentRefs:
@@ -172,7 +172,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: vaultwarden-prod-envoy-ext
+  name: vaultwarden-prod-ext
   namespace: vaultwarden-prod
 spec:
   parentRefs:
@@ -188,13 +188,13 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
-  name: vaultwarden-prod-envoy-ext
+  name: vaultwarden-prod-ext
   namespace: vaultwarden-prod
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: vaultwarden-prod-envoy-ext
+      name: vaultwarden-prod-ext
   extAuth:
     failOpen: false
     headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
@@ -209,7 +209,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: vaultwarden-test-envoy-ext
+  name: vaultwarden-test-ext
   namespace: vaultwarden-test
 spec:
   parentRefs:
@@ -225,13 +225,13 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
-  name: vaultwarden-test-envoy-ext
+  name: vaultwarden-test-ext
   namespace: vaultwarden-test
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: vaultwarden-test-envoy-ext
+      name: vaultwarden-test-ext
   extAuth:
     failOpen: false
     headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]

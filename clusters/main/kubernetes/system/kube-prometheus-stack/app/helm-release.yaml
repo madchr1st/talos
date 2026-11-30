@@ -74,7 +74,7 @@ spec:
             memory: 64Mi
       # UI behind Authelia (dedicated rule without the /api bypass: the API can create silences)
       route:
-        envoy:
+        main:
           # Envoy internal Gateway (migration/ENVOY-SWITCH.md); Authelia: SecurityPolicy in networking/envoy-gateway/app/routes.yaml
           enabled: true
           hostnames:
@@ -132,7 +132,7 @@ spec:
               storageClassName: truenas-iscsi
       # UI behind Authelia (dedicated rule without the /api bypass: the admin API is enabled)
       route:
-        envoy:
+        main:
           # Envoy internal Gateway (migration/ENVOY-SWITCH.md); Authelia: SecurityPolicy in networking/envoy-gateway/app/routes.yaml
           enabled: true
           hostnames:

@@ -2,7 +2,7 @@
 #   DoT: dns.${DOMAIN_0}:853 on the Blocky LoadBalancer IP (${BLOCKY_IP}), served by Blocky itself with this certificate.
 #        Android's default "Private DNS: Automatic" uses DoT to the DHCP-assigned DNS server on its own, falls back
 #        to plain DNS elsewhere -> no phone settings needed. Strict clients use the host name dns.${DOMAIN_0}.
-#   DoH: https://doh.${DOMAIN_0}/dns-query via the Envoy internal Gateway (route blocky-doh-envoy in
+#   DoH: https://doh.${DOMAIN_0}/dns-query via the Envoy internal Gateway (route blocky in
 #        networking/envoy-gateway/app/routes.yaml), only /dns-query (Blocky's REST API stays internal).
 #        Blocky does not read X-Forwarded-For: DoH clients appear as the Envoy pod in Blocky's logs.
 apiVersion: cert-manager.io/v1
