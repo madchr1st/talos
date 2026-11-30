@@ -1,0 +1,20 @@
+nextcloud:
+    credentials:
+        initialAdminUser: ENC[AES256_GCM,data:7OmEGKI=,iv:SnrV9W4jTecyNRNoZMqrFqqmQ2kV9bz5MAtRNTtep3U=,tag:ULo4oU8FJZvQaT1Q039INQ==,type:str]
+        initialAdminPassword: ENC[AES256_GCM,data:VAQzrL+JUViEsZMHlMTGWXYVTh62OMrc7mHDFBolheM=,iv:SlKfxV2vy2NvKGoLtGPY1xCLnPOMLm5iY+EjzUstrAc=,tag:VNwp016mKID5E7klNTWBVw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4RWRlNWQ1T1NIRlZjcHhh
+            a3cyZURJdnZMWEhpZ2t0ZEpXanJTcGZXK1ZZCnQ3UHJiT2tpY2MwcE0xZmtIQlJ1
+            bS9nSjdNb1g3SVZqSUxUdGhJVW1iaG8KLS0tIDkxVDJHMzRhU3hoN1V4OFlnUUx0
+            U01kZ08zTFdCWjRaRzZHWVplcDdIbDQKUgC+Vi5fqX8JhvnmlXbNYUgdlyC3sD4w
+            XSkUf0hPfhyyfpjvW8EKGRqZ6rs5L/SpGwJpl/UY+o7qQCSV7/O10Q==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1uaud96tmvkrmct5ssh20a4dwqy825ru5tqsdp8hu3syxlp4p9glqkamlya
+    encrypted_regex: .
+    lastmodified: "2026-11-30T09:51:30Z"
+    mac: ENC[AES256_GCM,data:Z7dYpKRxG0C9XrnoGPydRSmZROSDom189rRi6dp2wkV/5YSBPXD+nuHyDomNjQCtwy13iH/HUc8bgIpeY+IcjLGtIqsSknWhts2CG0JRBZZlR3L7vduFJBNq7G4tQHesibBJ7wELVvFCa+kb4HYJAiroHN2+YidYxr6tMQdd2yM=,iv:rXl4szFZMkkvO+GUb9QIm5ZkDNBOlxZnx8WTwq51Vmk=,tag:e6paWD+eC21NeibyurezZw==,type:str]
+    shamir_threshold: 3
+    version: 3.13.1

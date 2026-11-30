@@ -17,6 +17,7 @@ resources:
   - kometa/ks.yaml
   - lldap/ks.yaml
   - maintainerr/ks.yaml
+  - nextcloud/ks.yaml
   - ntfy/ks.yaml
   - paperless-ngx/ks.yaml
   - pgadmin/ks.yaml
