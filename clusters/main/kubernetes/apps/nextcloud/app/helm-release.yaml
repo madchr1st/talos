@@ -1,0 +1,166 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: nextcloud
+      version: 50.0.2
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 20m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  valuesFrom:
+    # initial admin user and password: SOPS-encrypted
+    - kind: Secret
+      name: nextcloud-values-sec
+      valuesKey: values-sec.yaml
+  # PoC (migration/NEXTCLOUD.md): internal only, login with Authelia OIDC (app user_oidc), no Collabora.
+  # Photos stay in Immich: no preview pre-generation and no imaginary.
+  values:
+    credentials:
+      mys3:
+        type: s3
+        url: ${CNPG_BACKUP_AWS_S3_URL}
+        bucket: ${CNPG_BACKUP_AWS_S3_BUCKET}
+        accessKey: ${CNPG_BACKUP_AWS_S3_ACCESS_KEY}
+        secretKey: ${CNPG_BACKUP_AWS_S3_SECRET_KEY}
+        encrKey: ${CNPG_BACKUP_AWS_S3_ENCRYPTION_KEY}
+    nextcloud:
+      general:
+        default_phone_region: CH
+      previews:
+        imaginary: false
+        cron: false
+    workload:
+      # Pods resolve the app hosts with public DNS (Cloudflare). The Immich integration app calls Immich from the
+      # server: send it to the internal Gateway, not through the internet.
+      main:
+        podSpec:
+          hostAliases:
+            - ip: ${ENVOY_INTERNAL_IP}
+              hostnames:
+                - photos.${DOMAIN_0}
+      # small helpers: lower requests than the chart default (75m/200Mi); KRR sizes them later
+      nginx:
+        podSpec:
+          containers:
+            nginx:
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+      notify:
+        podSpec:
+          containers:
+            notify:
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+    persistence:
+      # user files on the NAS (TrueNAS dataset, owner 568:568, quota 100Gi)
+      data:
+        enabled: true
+        type: nfs
+        server: ${NFS_SERVER_0}
+        path: ${NFS_PATH_NEXTCLOUD_DATA}
+        autoPermissions:
+          enabled: false
+      # iSCSI; the chart default is 100Gi each
+      html:
+        size: 5Gi
+      config:
+        size: 1Gi
+    # Ingress only (egress stays open), by policy group. Kubelet probes are always allowed.
+    networkPolicy:
+      # same namespace + groups: cnpg-operator, ingress, monitoring
+      ingress:
+        enabled: true
+        podSelector:
+          matchExpressions:
+            - key: app.kubernetes.io/instance
+              operator: Exists
+        ingress:
+          - from:
+              - podSelector:
+                  matchExpressions:
+                    - key: app.kubernetes.io/instance
+                      operator: Exists
+              - namespaceSelector:
+                  matchLabels:
+                    policy-group/cnpg-operator: "true"
+              - namespaceSelector:
+                  matchLabels:
+                    policy-group/ingress: "true"
+              - namespaceSelector:
+                  matchLabels:
+                    policy-group/monitoring: "true"
+    dependencies:
+      postgresql:
+        enabled: true
+        depconfig:
+          postgresqlUsername: nextcloud
+          postgresqlDatabase: nextcloud
+          password: ${CNPG_DB_NEXTCLOUD_PASSWORD}
+        operator:
+          cluster:
+            instances: 1
+            singleNode: true
+            storage:
+              size: 5Gi
+              storageClass: truenas-iscsi
+            walStorage:
+              size: 2Gi
+              storageClass: truenas-iscsi
+          monitoring:
+            enablePodMonitor: true
+          backups:
+            enabled: true
+            credentials: mys3
+            scheduledBackups:
+              - name: daily-backup
+                schedule: "0 0 0 * * *"
+                backupOwnerReference: self
+                immediate: true
+                suspend: false
+            retentionPolicy: 30d
+      valkey:
+        enabled: true
+        persistence:
+          data:
+            size: 1Gi
+        depconfig:
+          password: ${VALKEY_NEXTCLOUD_PASSWORD}
+    ingress:
+      main:
+        enabled: false
+    # Envoy internal Gateway (LAN). No Authelia SecurityPolicy: extAuth breaks WebDAV, CalDAV/CardDAV and the
+    # Nextcloud clients. Login goes through OIDC in Nextcloud.
+    route:
+      envoy:
+        enabled: true
+        primary: true
+        kind: HTTPRoute
+        gateway: internal
+        gatewayNamespace: envoy-gateway-system
+        hostnames:
+          - nextcloud.${DOMAIN_0}

@@ -1,0 +1,5 @@
+# Internal only (PoC): no gateway/external label
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nextcloud
