@@ -13,10 +13,6 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: kube-prometheus-stack-prometheus
-    # old route name (chart key route.envoy): keeps Authelia on the route until the kps upgrade removes it
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: kube-prometheus-stack-prometheus-envoy
   extAuth:
     failOpen: false
     headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
@@ -38,10 +34,6 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: kube-prometheus-stack-alertmanager
-    # old route name (chart key route.envoy): keeps Authelia on the route until the kps upgrade removes it
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: kube-prometheus-stack-alertmanager-envoy
   extAuth:
     failOpen: false
     headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
