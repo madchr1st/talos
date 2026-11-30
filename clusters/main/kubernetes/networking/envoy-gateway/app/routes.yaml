@@ -6,10 +6,14 @@
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
-  name: prometheus-envoy
+  name: prometheus
   namespace: kube-prometheus-stack
 spec:
   targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kube-prometheus-stack-prometheus
+    # old route name (chart key route.envoy): keeps Authelia on the route until the kps upgrade removes it
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: kube-prometheus-stack-prometheus-envoy
@@ -27,10 +31,14 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
-  name: alertmanager-envoy
+  name: alertmanager
   namespace: kube-prometheus-stack
 spec:
   targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kube-prometheus-stack-alertmanager
+    # old route name (chart key route.envoy): keeps Authelia on the route until the kps upgrade removes it
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: kube-prometheus-stack-alertmanager-envoy
@@ -49,7 +57,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: hubble-ui-envoy
+  name: hubble-ui
   namespace: kube-system
 spec:
   parentRefs:
@@ -69,13 +77,13 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
-  name: hubble-ui-envoy
+  name: hubble-ui
   namespace: kube-system
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: hubble-ui-envoy
+      name: hubble-ui
   extAuth:
     failOpen: false
     headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
@@ -91,7 +99,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: flux-operator-envoy
+  name: flux-operator
   namespace: flux-system
 spec:
   parentRefs:
@@ -111,13 +119,13 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
-  name: flux-operator-envoy
+  name: flux-operator
   namespace: flux-system
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: flux-operator-envoy
+      name: flux-operator
   extAuth:
     failOpen: false
     headersToExtAuth: [accept, sec-fetch-mode, sec-fetch-dest, x-requested-with, cookie, authorization, proxy-authorization, x-forwarded-proto, x-forwarded-for]
@@ -133,7 +141,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: blocky-doh-envoy
+  name: blocky
   namespace: blocky
 spec:
   parentRefs:
