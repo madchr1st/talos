@@ -51,6 +51,14 @@ spec:
         imaginary: false
         cron: false
     workload:
+      # Pods resolve the app hosts with public DNS (Cloudflare). The Immich integration app calls Immich from the
+      # server: send it to the internal Gateway, not through the internet.
+      main:
+        podSpec:
+          hostAliases:
+            - ip: ${ENVOY_INTERNAL_IP}
+              hostnames:
+                - photos.${DOMAIN_0}
       # small helpers: lower requests than the chart default (75m/200Mi); KRR sizes them later
       nginx:
         podSpec:
