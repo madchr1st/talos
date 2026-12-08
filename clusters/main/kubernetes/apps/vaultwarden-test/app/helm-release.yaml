@@ -79,10 +79,29 @@ spec:
     workload:
       main:
         podSpec:
+          # Pods resolve the app hosts with public DNS (Cloudflare). The OIDC discovery and token requests go to the
+          # internal Gateway.
+          hostAliases:
+            - ip: ${ENVOY_INTERNAL_IP}
+              hostnames:
+                - sso.${DOMAIN_0}
           containers:
             main:
               env:
                 DOMAIN: https://bitwarden-test.${DOMAIN_0}
+                # SSO with Authelia (migration/VAULTWARDEN-SSO.md). The chart has no SSO values.
+                # The master password stays. Only existing and invited accounts can log in with SSO (linked by email).
+                # Authelia does the login only. Vaultwarden keeps its own session (Authelia refresh token: 90m).
+                SSO_AUTH_ONLY_NOT_SESSION: "true"
+                SSO_AUTHORITY: https://sso.${DOMAIN_0}
+                SSO_CLIENT_ID: ${VAULTWARDEN_TEST_SSO_CLIENT_ID}
+                SSO_CLIENT_SECRET: ${VAULTWARDEN_TEST_SSO_CLIENT_SECRET}
+                SSO_ENABLED: "true"
+                SSO_ONLY: "false"
+                SSO_PKCE: "true"
+                SSO_SCOPES: email profile
+                SSO_SIGNUPS_ALLOWED: "false"
+                SSO_SIGNUPS_MATCH_EMAIL: "true"
     vaultwarden:
       admin:
         disableAdminToken: false
