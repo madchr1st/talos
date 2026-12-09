@@ -13,10 +13,10 @@
       "allowedVersions": "<1.37.0"
     },
     {
-      // The system-upgrade Talos plan (core/system-upgrade-controller-plans/app/talos.yaml) uses
-      // ghcr.io/jfroy/tnu, whose Talos library (v1.11.1, also in tnu 0.4.4) can't decode our Talos 1.13 machine
-      // config (machine.install.grubUseUKICmdline): every upgrade job fails. Renovate PR #494 was reverted.
-      // Lift when the upgrade path works (e.g. a talosctl-based plan or clustertool).
+      // Talos upgrades are manual: there is no system-upgrade Talos plan (the tnu-based plan failed on our
+      // Talos 1.13 machine config). After the merge, run `clustertool genconfig` and
+      // `clustertool talos upgrade <NodeIP>`. The kubernetes plan only selects nodes on TALOS_VERSION, so
+      // Kubernetes upgrades stop until the node runs the new Talos version. Approval keeps the merge deliberate.
       "description": "Talos updates only after approval in the Renovate Dashboard",
       "matchPackageNames": ["ghcr.io/siderolabs/installer"],
       "dependencyDashboardApproval": true

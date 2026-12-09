@@ -165,6 +165,15 @@ per Gateway drops client-supplied `X-Forwarded-For` and `Remote-*` headers and s
 Set requests from the real use (Grafana, `kubectl top`). No CPU limit (`limits.cpu: 0` on TrueForge charts): CPU is
 compressible. Memory request = peak + 15 %. Memory limit = max(request, a floor for rare peaks).
 
+## Talos and Kubernetes Upgrades
+
+Renovate sets the versions in `talconfig.yaml` and `flux-system/flux/upgradesettings.yaml`.
+
+- Kubernetes: automatic. The system-upgrade-controller Plan `kubernetes` runs `talosctl upgrade-k8s` after the merge.
+- Talos: manual (there is no Talos Plan). After the merge, run `clustertool genconfig` and
+  `clustertool talos upgrade <NodeIP>`.
+- Upgrade Kubernetes before Talos. The `kubernetes` Plan only selects nodes that run `TALOS_VERSION`.
+
 ## Dependency Update Automation
 
 Renovate is configured via `.github/renovate.json5` extending `github>trueforge-org/renovate-config`. The automerge workflow (`automerge.yaml`) squash-merges Renovate PRs after the placeholder CI passes.
