@@ -173,6 +173,24 @@ Renovate sets the versions in `talconfig.yaml` and `flux-system/flux/upgradesett
 - Talos: manual (there is no Talos Plan). After the merge, run `clustertool genconfig` and
   `clustertool talos upgrade <NodeIP>`.
 - Upgrade Kubernetes before Talos. The `kubernetes` Plan only selects nodes that run `TALOS_VERSION`.
+- Before an upgrade, make sure that no pod hangs in `ContainerCreating` (see "Stuck iSCSI staging").
+- If the kube-apiserver does not start again during `upgrade-k8s` (kubelet: hostPath mounts fail with
+  `context deadline exceeded`), restart the kubelet: `talosctl service kubelet restart`. Running pods stay up.
+- An upgrade Job stops after 15 min (`DeadlineExceeded`). To try again, delete the failed Job and restart the
+  `system-upgrade-controller` Deployment. The controller reads the Plans only every 15 min.
+
+## Stuck iSCSI staging
+
+Symptom: pods with iSCSI volumes hang in `ContainerCreating` for a long time. The events show `failed to create the
+iSCSI node record` or `removing the node database entry failed` with `context deadline exceeded`.
+
+1. Test the iSCSI DB lock in the `csi-node` container of the `truenas-csi-node` pod:
+   `time iscsiadm -m node -T <iqn>`.
+2. If the command needs 30 s and shows `Timeout on acquiring lock on DB`, the lock is stuck.
+3. Delete the `truenas-csi-node` pod. The DaemonSet creates it again, and the lock is clear.
+   Mounted volumes of running pods stay up.
+
+Scaling the apps down does not remove a stuck lock.
 
 ## Dependency Update Automation
 
