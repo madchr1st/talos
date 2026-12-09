@@ -12,5 +12,5 @@ mounts/
 .decrypted*
 migration/
 
-# Python bytecode (system/krr tests)
+# Python bytecode
 __pycache__/

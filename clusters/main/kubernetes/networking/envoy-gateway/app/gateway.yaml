@@ -20,7 +20,7 @@ spec:
       envoyDeployment:
         replicas: 2
         container:
-          # pilot proxy used ~21Mi; no CPU limit (KRR convention)
+          # pilot proxy used ~21Mi; no CPU limit (CLAUDE.md, Resources)
           resources:
             requests:
               cpu: 50m
