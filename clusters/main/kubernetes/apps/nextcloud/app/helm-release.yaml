@@ -62,7 +62,7 @@ spec:
                 - nextcloud.${DOMAIN_0}
                 - photos.${DOMAIN_0}
                 - sso.${DOMAIN_0}
-      # small helpers: lower requests than the chart default (75m/200Mi); KRR sizes them later
+      # small helpers: lower requests than the chart default (75m/200Mi); adjust them to the real use later
       nginx:
         podSpec:
           containers:
