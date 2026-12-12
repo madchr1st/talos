@@ -20,6 +20,14 @@
       "description": "Talos updates only after approval in the Renovate Dashboard",
       "matchPackageNames": ["ghcr.io/siderolabs/installer"],
       "dependencyDashboardApproval": true
+    },
+    {
+      // A CNPG operator or CSI driver update can restart many pods with iSCSI volumes at the same time.
+      // Parallel staging can then block the iscsiadm DB lock (see "Stuck iSCSI staging" in CLAUDE.md).
+      // Approval keeps the merge at a quiet time, when you can watch the rollout.
+      "description": "CNPG operator and TrueNAS CSI updates only after approval in the Renovate Dashboard",
+      "matchPackageNames": ["cloudnative-pg", "truenas-csi"],
+      "dependencyDashboardApproval": true
     }
   ]
 }

@@ -24,6 +24,14 @@ spec:
     remediation:
       retries: 3
   values:
+    # An operator upgrade must not restart all CNPG pods at the same time. All their iSCSI volumes then stage at
+    # the same time on the single node, and the iscsiadm DB lock can get stuck (see "Stuck iSCSI staging" in CLAUDE.md).
+    # - In-place updates: the operator updates the instance manager in the running pods, without a restart.
+    # - Rollout delay: if a restart is necessary (new pod spec or image), the operator restarts one cluster per minute.
+    config:
+      data:
+        CLUSTERS_ROLLOUT_DELAY: "60"
+        ENABLE_INSTANCE_MANAGER_INPLACE_UPDATES: "true"
     crds:
       create: true
     replicaCount: 2
