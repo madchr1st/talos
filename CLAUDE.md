@@ -192,6 +192,12 @@ iSCSI node record` or `removing the node database entry failed` with `context de
 
 Scaling the apps down does not remove a stuck lock.
 
+Cause: many pods with iSCSI volumes start at the same time (for example, after a CNPG operator upgrade). The parallel
+`iscsiadm` calls compete for the lock, and a lock can stay behind. The lock dir is inside the `truenas-csi-node` pod,
+so a new pod has a clear lock. Prevention: the CNPG operator updates instances in place and restarts max. one cluster
+per minute (`config.data` in `system/cloudnative-pg/app/helm-release.yaml`). Renovate updates for `cloudnative-pg` and
+`truenas-csi` need approval in the Renovate Dashboard.
+
 ## Dependency Update Automation
 
 Renovate is configured via `.github/renovate.json5` extending `github>trueforge-org/renovate-config`. The automerge workflow (`automerge.yaml`) squash-merges Renovate PRs after the placeholder CI passes.
