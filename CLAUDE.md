@@ -200,4 +200,5 @@ per minute (`config.data` in `system/cloudnative-pg/app/helm-release.yaml`). Ren
 
 ## Dependency Update Automation
 
-Renovate is configured via `.github/renovate.json5` extending `github>trueforge-org/renovate-config`. The automerge workflow (`automerge.yaml`) squash-merges Renovate PRs after the placeholder CI passes.
+Renovate is configured via `.github/renovate.json5` extending `github>trueforge-org/renovate-config`. Renovate merges its own patch, minor, digest, pin and lockfile PRs (`automergeType: pr`) after the placeholder CI
+passes. Major updates need approval in the Renovate Dashboard.
