@@ -50,7 +50,7 @@ spec:
   rules:
     - backendRefs:
         - name: immich
-          port: 10323
+          port: 2283
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

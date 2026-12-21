@@ -195,7 +195,7 @@ spec:
                   - type: ntfy
               - name: Immich
                 group: Home
-                url: "http://immich.immich.svc.cluster.local:10323/api/server/ping"
+                url: "http://immich.immich.svc.cluster.local:2283/api/server/ping"
                 interval: 2m
                 conditions:
                   - "[STATUS] == 200"
