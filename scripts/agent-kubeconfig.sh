@@ -1,26 +1,23 @@
 #!/usr/bin/env bash
-# Make a kubeconfig with short-lived ServiceAccount tokens for the local agent user.
+# Make the kubeconfig for AI agents (Claude Code) from read-only ServiceAccount tokens.
 #
-# Run this as your own user. It uses your admin kubeconfig to request the tokens.
-# The agent user never gets your admin kubeconfig.
+# Run this as your own user in a normal terminal. It uses your admin kubeconfig to get the tokens.
+# The agents get only the output file, never your admin kubeconfig.
 #
 # Sources file (default ~/.config/agent-kube/sources), one line per cluster:
 #   <context> <namespace> <serviceaccount> [duration]
 # Example:
-#   aarau-talos01 agent-readonly agent-readonly 720h
+#   aarau-talos01 agent-readonly agent-readonly
 #
-# Usage: scripts/agent-kubeconfig.sh [sources-file]
-# Env:   AGENT_USER (default: agent)
+# Token: if the Secret <serviceaccount>-token exists in <namespace>, the script uses its token (no expiry).
+# If not, it requests a token with <duration> (default 8760h). The API server can make the duration shorter.
+#
+# Usage: scripts/agent-kubeconfig.sh [sources-file] [output-file]
 set -euo pipefail
 
 SOURCES="${1:-$HOME/.config/agent-kube/sources}"
-AGENT_USER="${AGENT_USER:-agent}"
-AGENT_HOME="$(getent passwd "$AGENT_USER" | cut -d: -f6)"
+OUT="${2:-$HOME/.config/agent-kube/config}"
 
-if [ -z "$AGENT_HOME" ]; then
-  echo "User $AGENT_USER does not exist." >&2
-  exit 1
-fi
 if [ ! -r "$SOURCES" ]; then
   echo "Sources file $SOURCES not found." >&2
   exit 1
@@ -28,29 +25,39 @@ fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-out="$work/config"
+tmp="$work/config"
 first=""
 
 while read -r ctx ns sa dur; do
   case "$ctx" in ''|'#'*) continue ;; esac
-  dur="${dur:-720h}"
 
   server="$(kubectl config view --raw --flatten --minify --context "$ctx" -o jsonpath='{.clusters[0].cluster.server}')"
   ca="$(kubectl config view --raw --flatten --minify --context "$ctx" -o jsonpath='{.clusters[0].cluster.certificate-authority-data}')"
-  token="$(kubectl --context "$ctx" -n "$ns" create token "$sa" --duration="$dur")"
+
+  if kubectl --context "$ctx" -n "$ns" get secret "$sa-token" >/dev/null 2>&1; then
+    token="$(kubectl --context "$ctx" -n "$ns" get secret "$sa-token" -o jsonpath='{.data.token}' | base64 -d)"
+  else
+    token="$(kubectl --context "$ctx" -n "$ns" create token "$sa" --duration="${dur:-8760h}")"
+  fi
+  if [ -z "$token" ]; then
+    echo "$ctx: no token for $ns/$sa." >&2
+    exit 1
+  fi
 
   if [ -n "$ca" ]; then
     printf '%s' "$ca" | base64 -d > "$work/ca.crt"
-    kubectl config --kubeconfig="$out" set-cluster "$ctx" --server="$server" \
+    kubectl config --kubeconfig="$tmp" set-cluster "$ctx" --server="$server" \
       --certificate-authority="$work/ca.crt" --embed-certs=true >/dev/null
   else
-    kubectl config --kubeconfig="$out" set-cluster "$ctx" --server="$server" >/dev/null
+    kubectl config --kubeconfig="$tmp" set-cluster "$ctx" --server="$server" >/dev/null
   fi
-  kubectl config --kubeconfig="$out" set-credentials "$ctx-$sa" --token="$token" >/dev/null
-  kubectl config --kubeconfig="$out" set-context "$ctx" --cluster="$ctx" --user="$ctx-$sa" >/dev/null
+  kubectl config --kubeconfig="$tmp" set-credentials "$ctx-$sa" --token="$token" >/dev/null
+  kubectl config --kubeconfig="$tmp" set-context "$ctx" --cluster="$ctx" --user="$ctx-$sa" >/dev/null
 
-  exp="$(printf '%s' "$token" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq -r '.exp | todate' || echo unknown)"
-  echo "$ctx: $ns/$sa, token expires $exp"
+  payload="$(printf '%s' "$token" | cut -d. -f2 | tr '_-' '/+')"
+  while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+  exp="$(printf '%s' "$payload" | base64 -d | jq -r '.exp // empty | todate')"
+  echo "$ctx: $ns/$sa, token expires: ${exp:-never}"
   first="${first:-$ctx}"
 done < "$SOURCES"
 
@@ -58,8 +65,8 @@ if [ -z "$first" ]; then
   echo "No entries in $SOURCES." >&2
   exit 1
 fi
-kubectl config --kubeconfig="$out" use-context "$first" >/dev/null
+kubectl config --kubeconfig="$tmp" use-context "$first" >/dev/null
 
-sudo install -d -o "$AGENT_USER" -g "$AGENT_USER" -m 700 "$AGENT_HOME/.kube"
-sudo install -o "$AGENT_USER" -g "$AGENT_USER" -m 600 "$out" "$AGENT_HOME/.kube/config"
-echo "Wrote $AGENT_HOME/.kube/config"
+install -d -m 700 "$(dirname "$OUT")"
+install -m 600 "$tmp" "$OUT"
+echo "Wrote $OUT"

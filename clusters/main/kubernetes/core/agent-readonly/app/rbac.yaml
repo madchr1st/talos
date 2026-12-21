@@ -1,4 +1,4 @@
-# Read-only access for local AI agents (token by scripts/agent-kubeconfig.sh).
+# Read-only access for local AI agents (token Secret in token.yaml, kubeconfig by scripts/agent-kubeconfig.sh).
 # Read all resources except Secrets. No pods/exec, no write verbs.
 # Note: the ConfigMap flux-system/cluster-config and the HelmRelease values contain credentials in plaintext.
 apiVersion: v1

@@ -1,0 +1,11 @@
+# Token without expiry for the agent-readonly ServiceAccount.
+# Kubernetes fills in the token. Git holds no token data.
+# To revoke the token, delete this Secret in the cluster. Flux makes it again with a new token.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: agent-readonly-token
+  namespace: agent-readonly
+  annotations:
+    kubernetes.io/service-account.name: agent-readonly
+type: kubernetes.io/service-account-token
