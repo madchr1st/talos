@@ -50,6 +50,29 @@ spec:
         readOnly: false
         type: pvc
         size: 5Gi
+        # plugins live in /data/plugins; plugin-init cleans them up
+        targetSelector:
+          main:
+            main: {}
+            plugin-init: {}
+      ldap-auth:
+        enabled: true
+        type: secret
+        objectName: jellyfin-ldap-auth
+        expandObjectName: false
+        targetSelector:
+          main:
+            plugin-init:
+              mountPath: /ldap-auth
+      plugin-init:
+        enabled: true
+        type: configmap
+        objectName: jellyfin-plugin-init
+        expandObjectName: false
+        targetSelector:
+          main:
+            plugin-init:
+              mountPath: /plugin-init
       media:
         autoPermissions:
           enabled: false
@@ -103,6 +126,15 @@ spec:
     workload:
       main:
         podSpec:
+          initContainers:
+            # removes old plugin versions and restores LDAP-Auth.xml from Git (see plugin-init.sh)
+            plugin-init:
+              enabled: true
+              type: init
+              imageSelector: image
+              command:
+                - /bin/sh
+                - /plugin-init/plugin-init.sh
           containers:
             main:
               env:

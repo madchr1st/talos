@@ -2,4 +2,15 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - helm-release.yaml
+  - ldap-auth.secret.yaml
   - namespace.yaml
+configMapGenerator:
+  - name: jellyfin-plugin-init
+    namespace: jellyfin
+    files:
+      - plugin-init.sh
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        # shell variables; keep Flux envsubst away
+        kustomize.toolkit.fluxcd.io/substitute: disabled
