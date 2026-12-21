@@ -9,7 +9,7 @@ spec:
   chart:
     spec:
       chart: recyclarr
-      version: 17.0.1
+      version: 19.3.0
       sourceRef:
         kind: HelmRepository
         name: truecharts
@@ -44,7 +44,7 @@ spec:
         enabled: true
         data:
           recyclarr.yml: |
-            # yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/config-schema.json
+            # yaml-language-server: $schema=https://schemas.recyclarr.dev/v9/config-schema.json
             sonarr:
               sonarr:
                 base_url: http://sonarr.sonarr.svc.cluster.local:8989
@@ -82,8 +82,11 @@ spec:
               enabled: false
           containers:
             main:
+              # Recyclarr 9 is a server. It syncs daily at 00:00 (TZ) by default (CRON_SCHEDULE is gone).
               env:
-                CRON_SCHEDULE: "@daily"
+                # No route, and the NetworkPolicy limits the callers. So no API key (the chart default is a
+                # public placeholder).
+                RECYCLARR_AUTH_DISABLED: "true"
               envFrom:
                 - secretRef:
                     name: api-keys
