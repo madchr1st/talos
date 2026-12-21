@@ -1,0 +1,10 @@
+# Remote Control uses outbound HTTPS only. No caller needs to reach this pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-ingress
+  namespace: claude-code
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
