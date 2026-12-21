@@ -1,0 +1,41 @@
+# Read access to all resources except Secrets, plus some debug actions:
+# delete pods, exec into pods, patch Flux objects (reconcile, suspend, resume).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: claude-code
+  namespace: claude-code
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: claude-code
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, endpoints, events, limitranges, namespaces, nodes, persistentvolumeclaims, persistentvolumes, pods, pods/log, replicationcontrollers, resourcequotas, serviceaccounts, services]
+    verbs: [get, list, watch]
+  - apiGroups: [acme.cert-manager.io, apiextensions.k8s.io, apps, autoscaling, batch, cert-manager.io, cilium.io, coordination.k8s.io, discovery.k8s.io, events.k8s.io, gateway.envoyproxy.io, gateway.networking.k8s.io, helm.toolkit.fluxcd.io, image.toolkit.fluxcd.io, kustomize.toolkit.fluxcd.io, metallb.io, metrics.k8s.io, monitoring.coreos.com, networking.k8s.io, node.k8s.io, notification.toolkit.fluxcd.io, policy, postgresql.cnpg.io, rbac.authorization.k8s.io, scheduling.k8s.io, snapshot.storage.k8s.io, source.toolkit.fluxcd.io, storage.k8s.io, upgrade.cattle.io, volsync.backube]
+    resources: ["*"]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [delete]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
+  - apiGroups: [helm.toolkit.fluxcd.io, kustomize.toolkit.fluxcd.io, source.toolkit.fluxcd.io]
+    resources: ["*"]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: claude-code
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: claude-code
+subjects:
+  - kind: ServiceAccount
+    name: claude-code
+    namespace: claude-code
