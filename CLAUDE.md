@@ -160,6 +160,20 @@ per Gateway drops client-supplied `X-Forwarded-For` and `Remote-*` headers and s
   the `auth.type: authelia` settings plus `x-forwarded-for`. The policy lives in the route's namespace. The
   ReferenceGrants in `networking/envoy-gateway/app/referencegrant.yaml` must list that namespace (max. 16 per grant).
 
+## Notes and Plans (Obsidian)
+
+`migration/` is a gitignored symlink to the `Talos` folder in the user's Obsidian vault.
+
+- Write all plans, designs, specs, reviews and notes to `migration/`. This also applies to skills that have a
+  different default path (for example `docs/superpowers/`).
+- Only `CLAUDE.md` and `README.md` stay in the repo as Markdown files.
+- Keep the notes flat in `migration/`. Manifests refer to them by path.
+- Start each note with the properties `type` (`plan`, `review`, `log`, `reference`), `status` (`idea`, `planned`,
+  `active`, `done`) and `area` (`apps`, `network`, `platform`, `security`, `storage`). `Home.md` lists the notes by status.
+- Update `status` when the work starts or is complete.
+- Do not put secrets into notes. The vault syncs to other devices.
+- Put scripts, logs and dumps into `migration-work/` (gitignored, local only).
+
 ## Resources
 
 Set requests from the real use (Grafana, `kubectl top`). No CPU limit (`limits.cpu: 0` on TrueForge charts): CPU is

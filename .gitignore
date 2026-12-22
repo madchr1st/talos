@@ -10,7 +10,8 @@ sopssecret*
 *sopssecret*
 mounts/
 .decrypted*
-migration/
+/migration
+/migration-work/
 
 # Python bytecode
 __pycache__/
