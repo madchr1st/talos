@@ -202,19 +202,26 @@ Renovate sets the versions in `talconfig.yaml` and `flux-system/flux/upgradesett
 Symptom: pods with iSCSI volumes hang in `ContainerCreating` for a long time. The events show `failed to create the
 iSCSI node record` or `removing the node database entry failed` with `context deadline exceeded`.
 
-1. Test the iSCSI DB lock in the `csi-node` container of the `truenas-csi-node` pod:
-   `time iscsiadm -m node -T <iqn>`.
-2. If the command needs 30 s and shows `Timeout on acquiring lock on DB`, the lock is stuck.
-3. Delete the `truenas-csi-node` pod. The DaemonSet creates it again, and the lock is clear.
-   Mounted volumes of running pods stay up.
+The sidecar `iscsi-lock-cleaner` in the `truenas-csi-node` pod deletes a stale lock after 15 s. Its log shows each
+deletion. After a mass restart, the lock can get stuck more than one time, so wait some minutes first.
 
-Scaling the apps down does not remove a stuck lock.
+If the pods still hang, examine the lock by hand:
 
-Cause: many pods with iSCSI volumes start at the same time (for example, after a CNPG operator upgrade). The parallel
-`iscsiadm` calls compete for the lock, and a lock can stay behind. The lock dir is inside the `truenas-csi-node` pod,
-so a new pod has a clear lock. Prevention: the CNPG operator updates instances in place and restarts max. one cluster
-per minute (`config.data` in `system/cloudnative-pg/app/helm-release.yaml`). Renovate updates for `cloudnative-pg` and
-`truenas-csi` need approval in the Renovate Dashboard.
+1. Show the lock: `talosctl -n <NodeIP> ls -l /run/lock/iscsi`. A `lock.write` file that stays is a stale lock.
+2. Delete only `lock.write`, not `lock`:
+   `kubectl -n truenas-csi exec ds/truenas-csi-node -c csi-node -- rm /host/run/lock/iscsi/lock.write`.
+3. Do step 1 again after 1 minute. Repeat step 2 if the lock is stuck again.
+
+The lock is on the host (`/run/lock/iscsi`). The driver runs the `iscsiadm` of the host, so a new `truenas-csi-node` pod
+does not clear the lock. Scaling the apps down does not clear it.
+
+Cause: many pods with iSCSI volumes start at the same time (for example, after a node drain, a reboot or a CNPG operator
+upgrade). The driver does not limit the parallel `iscsiadm` calls and kills each call after 10 s. A killed call can leave
+the lock behind, and `iscsiadm` does not detect a stale lock.
+
+Prevention: the CNPG operator updates instances in place and restarts max. one cluster per minute (`config.data` in
+`system/cloudnative-pg/app/helm-release.yaml`). Renovate updates for `cloudnative-pg` and `truenas-csi` need approval in
+the Renovate Dashboard. The `csi-node` container has no CPU limit.
 
 ## Dependency Update Automation
 
