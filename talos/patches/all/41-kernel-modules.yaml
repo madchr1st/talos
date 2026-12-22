@@ -1,0 +1,16 @@
+# iscsi_tcp is not in the ClusterTool template. The truenas-csi volumes need it.
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: iscsi_tcp
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvme_tcp
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: vfio_pci
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: uio_pci_generic

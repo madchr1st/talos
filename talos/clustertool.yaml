@@ -1,0 +1,21 @@
+# ClusterTool configuration.
+# Talos settings belong in the patches directory next to this file.
+apiVersion: clustertool/v1
+kind: ClusterConfig
+
+clusterName: main
+
+# renovate: datasource=github-releases depName=siderolabs/talos
+talosVersion: v1.14.8
+# renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+kubernetesVersion: v1.36.8
+
+nodes:
+  - name: control-1
+    role: control-plane
+    address: ${CONTROL1IP}
+
+# The bootstrap lists run only for a new cluster. This cluster exists, so they are empty.
+bootstrap:
+  crd: []
+  steps: []

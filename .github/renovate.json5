@@ -6,7 +6,7 @@
   ],
   "packageRules": [
     {
-      // Stay on Kubernetes 1.36 (talconfig.yaml + upgradesettings.yaml): 1.37 needs a newer Talos.
+      // Stay on Kubernetes 1.36 (talconfig.yaml + upgradesettings.yaml + talos/clustertool.yaml): 1.37 needs a newer Talos.
       // Lift together with the Talos 1.14 upgrade.
       "description": "Keep Kubernetes (kubelet) below 1.37",
       "matchPackageNames": ["ghcr.io/siderolabs/kubelet"],
@@ -14,11 +14,11 @@
     },
     {
       // Talos upgrades are manual: there is no system-upgrade Talos plan (the tnu-based plan failed on our
-      // Talos 1.13 machine config). After the merge, run `clustertool genconfig` and
-      // `clustertool talos upgrade <NodeIP>`. The kubernetes plan only selects nodes on TALOS_VERSION, so
+      // Talos 1.13 machine config). After the merge, do the procedure "Talos upgrade" in
+      // CLAUDE.md. The kubernetes plan only selects nodes on TALOS_VERSION, so
       // Kubernetes upgrades stop until the node runs the new Talos version. Approval keeps the merge deliberate.
       "description": "Talos updates only after approval in the Renovate Dashboard",
-      "matchPackageNames": ["ghcr.io/siderolabs/installer"],
+      "matchPackageNames": ["ghcr.io/siderolabs/installer", "siderolabs/talos"],
       "dependencyDashboardApproval": true
     },
     {
