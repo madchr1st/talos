@@ -17,6 +17,7 @@ spec:
   provider:
     type: Kubernetes
     kubernetes:
+      # No envoyPDB: on a single node, a PDB blocks the node drain.
       envoyDeployment:
         replicas: 2
         container:
@@ -27,8 +28,6 @@ spec:
               memory: 128Mi
             limits:
               memory: 512Mi
-      envoyPDB:
-        minAvailable: 1
       envoyService:
         annotations:
           metallb.io/ip-allocated-from-pool: main
@@ -131,6 +130,7 @@ spec:
   provider:
     type: Kubernetes
     kubernetes:
+      # No envoyPDB: on a single node, a PDB blocks the node drain.
       envoyDeployment:
         replicas: 2
         container:
@@ -140,8 +140,6 @@ spec:
               memory: 128Mi
             limits:
               memory: 512Mi
-      envoyPDB:
-        minAvailable: 1
       envoyService:
         annotations:
           metallb.io/ip-allocated-from-pool: main
