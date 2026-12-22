@@ -51,6 +51,11 @@ spec:
           volblocksize: 16K
           csi.storage.k8s.io/fstype: ext4
           iscsi.initiators: iqn.2017-11.dev.talos:8fe921d5f063788f6242a96a9c714f1e
+    node:
+      resources:
+        limits:
+          # The iscsiadm calls run in this container. With the chart default (200m) they are slow after a mass restart.
+          cpu: null
     volumeSnapshotClass:
       enabled: true
       name: truenas-iscsi
@@ -82,3 +87,44 @@ spec:
                   - ip: ${NFS_SERVER_0}
                     hostnames:
                       - ${TRUENAS_API_HOST}
+          # The driver kills iscsiadm after 10 s. A killed call can leave the DB lock on the host, and then no volume
+          # can mount ("Stuck iSCSI staging" in CLAUDE.md). This sidecar deletes a lock that is older than 15 s.
+          - target:
+              kind: DaemonSet
+            patch: |
+              - op: add
+                path: /spec/template/spec/containers/-
+                value:
+                  name: iscsi-lock-cleaner
+                  command:
+                    - /bin/sh
+                    - -c
+                    - |
+                      lock=/host/run/lock/iscsi/lock.write
+                      while true; do
+                        # iscsiadm makes the lock as a hard link, so the ctime is the time of the lock.
+                        since=$(stat -c %Z "$lock" 2>/dev/null)
+                        if [ -n "$since" ] && [ $(($(date +%s) - since)) -gt 15 ]; then
+                          rm -f "$lock" && echo "$(date) deleted a stale iSCSI lock"
+                        fi
+                        sleep 5
+                      done
+                  resources:
+                    requests:
+                      cpu: 5m
+                      memory: 16Mi
+                    limits:
+                      memory: 32Mi
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                    capabilities:
+                      drop:
+                        - ALL
+                  volumeMounts:
+                    - name: host-root
+                      mountPath: /host
+                      mountPropagation: HostToContainer
+              # Same image as the driver (it contains a shell), so there is no second version to update.
+              - op: copy
+                from: /spec/template/spec/containers/0/image
+                path: /spec/template/spec/containers/3/image
