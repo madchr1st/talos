@@ -162,8 +162,12 @@ per Gateway drops client-supplied `X-Forwarded-For` and `Remote-*` headers and s
 
 ## Notes and Plans (Obsidian)
 
-`migration/` is a gitignored symlink to the `Talos` folder in the user's Obsidian vault.
+`migration/` is a gitignored symlink to a clone of the private repo `madchr1st/talos-notes`. On the laptop, the clone
+is the `Talos` folder in the user's Obsidian vault. In the `claude-code` pod, it is `~/talos-notes`.
 
+- In the pod, run `git -C migration pull --rebase` before you read or change notes. After a change, commit only the
+  changed notes and push them. If a rebase conflict occurs, stop and tell the user.
+- On the laptop, the Obsidian Git plugin commits, pulls and pushes. Do not commit notes there.
 - Write all plans, designs, specs, reviews and notes to `migration/`. This also applies to skills that have a
   different default path (for example `docs/superpowers/`).
 - Only `CLAUDE.md` and `README.md` stay in the repo as Markdown files.
@@ -171,7 +175,7 @@ per Gateway drops client-supplied `X-Forwarded-For` and `Remote-*` headers and s
 - Start each note with the properties `type` (`plan`, `review`, `log`, `reference`), `status` (`idea`, `planned`,
   `active`, `done`) and `area` (`apps`, `network`, `platform`, `security`, `storage`). `Home.md` lists the notes by status.
 - Update `status` when the work starts or is complete.
-- Do not put secrets into notes. The vault syncs to other devices.
+- Do not put secrets into notes. The notes sync to GitHub and other devices.
 - Put scripts, logs and dumps into `migration-work/` (gitignored, local only).
 
 ## Resources

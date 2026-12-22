@@ -29,6 +29,7 @@ data:
     set -eu
     export PATH="$HOME/.local/bin:$PATH"
     REPO="$HOME/talos"
+    NOTES="$HOME/talos-notes"
 
     # Install Claude Code into the home on the PVC. It updates itself after that.
     if ! command -v claude >/dev/null 2>&1; then
@@ -38,6 +39,17 @@ data:
     if [ ! -d "$REPO/.git" ]; then
       git clone https://github.com/madchr1st/talos.git "$REPO"
     fi
+
+    # Notes and plans: private repo, needs "gh auth login" in the pod. A failure must not stop Claude Code.
+    if [ ! -d "$NOTES/.git" ]; then
+      gh repo clone madchr1st/talos-notes "$NOTES" ||
+        echo "Notes not cloned. Run gh auth login in the pod, then restart the pod."
+    fi
+    # "migration" is gitignored, so a new worktree does not have it. Git runs this hook for each new worktree.
+    printf '#!/bin/sh\n[ -e migration ] || ln -s "%s" migration\n' "$NOTES" > "$REPO/.git/hooks/post-checkout"
+    chmod +x "$REPO/.git/hooks/post-checkout"
+    ln -sfn "$NOTES" "$REPO/migration"
+
     cd "$REPO"
 
     # Remote Control needs a full claude.ai login (a setup-token does not work).
