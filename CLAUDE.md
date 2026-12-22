@@ -192,6 +192,8 @@ Renovate sets the versions in `talconfig.yaml` and `flux-system/flux/upgradesett
   `clustertool talos upgrade <NodeIP>`.
 - Upgrade Kubernetes before Talos. The `kubernetes` Plan only selects nodes that run `TALOS_VERSION`.
 - Before an upgrade, make sure that no pod hangs in `ContainerCreating` (see "Stuck iSCSI staging").
+- Do not add PodDisruptionBudgets that need an available pod. On a single node, they block the drain, and the Talos
+  upgrade stops before the reboot. Set `singleNode: true` for each CNPG cluster of a TrueCharts app.
 - If the kube-apiserver does not start again during `upgrade-k8s` (kubelet: hostPath mounts fail with
   `context deadline exceeded`), restart the kubelet: `talosctl service kubelet restart`. Running pods stay up.
 - An upgrade Job stops after 15 min (`DeadlineExceeded`). To try again, delete the failed Job and restart the
