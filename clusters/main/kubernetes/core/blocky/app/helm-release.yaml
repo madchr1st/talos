@@ -29,6 +29,14 @@ spec:
   uninstall:
     keepHistory: false
   values:
+    credentials:
+      mys3:
+        type: s3
+        url: ${CNPG_BACKUP_AWS_S3_URL}
+        bucket: ${CNPG_BACKUP_AWS_S3_BUCKET}
+        accessKey: ${CNPG_BACKUP_AWS_S3_ACCESS_KEY}
+        secretKey: ${CNPG_BACKUP_AWS_S3_SECRET_KEY}
+        encrKey: ${CNPG_BACKUP_AWS_S3_ENCRYPTION_KEY}
     ## set stopAll to "true" if you do not want to use blocky
     # and/or disable its service
     global:
@@ -206,6 +214,18 @@ spec:
               storageClass: truenas-iscsi
           monitoring:
             enablePodMonitor: true
+          backups:
+            enabled: true
+            credentials: mys3
+            scheduledBackups:
+              - name: daily-backup
+                schedule: "0 0 0 * * *"
+                backupOwnerReference: self
+                immediate: true
+                suspend: false
+            retentionPolicy: 30d
+            # new archive folder (serverName -r1): PostgreSQL does not archive into a folder with WAL files of an older cluster
+            revision: "1"
           pgVersion: 16
       valkey:
         persistence:

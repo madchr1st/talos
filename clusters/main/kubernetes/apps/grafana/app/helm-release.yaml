@@ -35,6 +35,14 @@ spec:
       name: grafana-values-sec
       valuesKey: values-sec.yaml
   values:
+    credentials:
+      mys3:
+        type: s3
+        url: ${CNPG_BACKUP_AWS_S3_URL}
+        bucket: ${CNPG_BACKUP_AWS_S3_BUCKET}
+        accessKey: ${CNPG_BACKUP_AWS_S3_ACCESS_KEY}
+        secretKey: ${CNPG_BACKUP_AWS_S3_SECRET_KEY}
+        encrKey: ${CNPG_BACKUP_AWS_S3_ENCRYPTION_KEY}
     # persistence config
     persistence:
       data:
@@ -309,10 +317,22 @@ spec:
               size: "2Gi"
               storageClass: truenas-iscsi
             walStorage:
-              size: "1Gi"
+              size: "2Gi"
               storageClass: truenas-iscsi
           monitoring:
             enablePodMonitor: true
+          backups:
+            enabled: true
+            credentials: mys3
+            scheduledBackups:
+              - name: daily-backup
+                schedule: "0 0 0 * * *"
+                backupOwnerReference: self
+                immediate: true
+                suspend: false
+            retentionPolicy: 30d
+            # new archive folder (serverName -r1): PostgreSQL does not archive into a folder with WAL files of an older cluster
+            revision: "1"
           pgVersion: 16
     secret:
       blocky-datasource:
