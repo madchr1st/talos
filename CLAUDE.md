@@ -188,8 +188,10 @@ compressible. Memory request = peak + 15 %. Memory limit = max(request, a floor 
 Renovate sets the versions in `talconfig.yaml` and `flux-system/flux/upgradesettings.yaml`.
 
 - Kubernetes: automatic. The system-upgrade-controller Plan `kubernetes` runs `talosctl upgrade-k8s` after the merge.
-- Talos: manual (there is no Talos Plan). After the merge, run `clustertool genconfig` and
-  `clustertool talos upgrade <NodeIP>`.
+- Talos: manual (there is no Talos Plan). After the merge, do the procedure "Talos upgrade" below.
+- Do not use `clustertool talos upgrade` of ClusterTool 4. It also runs `talosctl upgrade-k8s` without `--to`, and its
+  default version can downgrade Kubernetes (2026-12-22: v1.36.8 to v1.36.2).
+- If you run `talosctl upgrade-k8s` by hand, always set `--to <version>`.
 - Upgrade Kubernetes before Talos. The `kubernetes` Plan only selects nodes that run `TALOS_VERSION`.
 - Before an upgrade, make sure that no pod hangs in `ContainerCreating` (see "Stuck iSCSI staging").
 - Do not add PodDisruptionBudgets that need an available pod. On a single node, they block the drain, and the Talos
@@ -198,6 +200,27 @@ Renovate sets the versions in `talconfig.yaml` and `flux-system/flux/upgradesett
   `context deadline exceeded`), restart the kubelet: `talosctl service kubelet restart`. Running pods stay up.
 - An upgrade Job stops after 15 min (`DeadlineExceeded`). To try again, delete the failed Job and restart the
   `system-upgrade-controller` Deployment. The controller reads the Plans only every 15 min.
+
+### Talos upgrade
+
+All apps and Blocky DNS are down during the upgrade. Use a `talosctl` that has the new Talos version.
+
+1. Make sure that all pods and all CNPG clusters are ready.
+2. Read the schematic ID: `talosctl -n <NodeIP> get extensions` (the version of the extension `schematic`).
+3. Cordon the node: `kubectl cordon k8s-control-1`.
+4. Stop all databases: `kubectl delete pod -A -l cnpg.io/podRole=instance`. Wait until the command is complete.
+5. Start the upgrade. Always set the full image, because the default image does not contain the extensions:
+   `talosctl -n <NodeIP> upgrade --image factory.talos.dev/metal-installer/<schematic ID>:<version> --drain-timeout 10m`.
+6. Make sure that the node is `Ready` and not cordoned.
+7. Make sure that all pods are ready, and that `ContinuousArchiving` is `True` for all CNPG clusters.
+
+Steps 3 and 4 prevent a deadlock. The drain stops CoreDNS and the databases at the same time. PostgreSQL does not stop
+before it has uploaded its last WAL files to S3, and without DNS the upload fails. CNPG waits up to 30 min
+(`stopDelay`), but the drain stops before that. The node then does not reboot. The TrueCharts chart has no value for
+`stopDelay`.
+
+If database pods hang in `Terminating` during the drain, delete them again with `--grace-period=30`. Do not use
+`--force`, and do not uncordon the node. If the upgrade command stopped with a drain error, run it again.
 
 ## Stuck iSCSI staging
 
