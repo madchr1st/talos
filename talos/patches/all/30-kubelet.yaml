@@ -1,0 +1,15 @@
+apiVersion: v1alpha1
+kind: KubeletConfig
+extraArgs:
+  rotate-server-certificates: "true"
+config:
+  maxPods: 250
+  crashLoopBackOff:
+    maxContainerRestartPeriod: 60s
+  # Not the priority-based shutdown of the ClusterTool template: that one is for Longhorn.
+  shutdownGracePeriod: 15s
+  shutdownGracePeriodCriticalPods: 10s
+  # Garbage collection thresholds for images.
+  imageGCHighThresholdPercent: 50
+  imageGCLowThresholdPercent: 30
+  imageMinimumGCAge: "30m"
