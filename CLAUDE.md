@@ -16,22 +16,7 @@ This repository manages a single-node Talos Linux Kubernetes cluster (`k8s-contr
 
 ## Secret Management (SOPS + age)
 
-All secrets are encrypted with SOPS using age. The rules in `.sops.yaml`:
-- `clusterenv.yaml` and `talsecret.yaml` → fully encrypted
-- `*.secret.yaml` files in `clusters/main/kubernetes/` → fields matching the sensitive-field regex encrypted
-- `authelia-config.yaml` → fully encrypted
-- `values-sec.yaml` files → fully encrypted
-
-```bash
-# Encrypt a file in-place
-sops --encrypt --in-place <file>
-
-# Edit a SOPS-encrypted file
-sops <file>
-
-# Decrypt to stdout (without modifying the file)
-sops --decrypt <file>
-```
+All secrets are encrypted with SOPS using age. `.sops.yaml` contains the rules.
 
 The age key must be available at `SOPS_AGE_KEY_FILE` or `~/.config/sops/age/keys.txt`.
 
@@ -56,29 +41,7 @@ talosctl apply-config --insecure --nodes <NODE_IP> --file clusters/main/talos/ge
 
 Flux watches this Git repo and reconciles all resources under `clusters/main/kubernetes/`. Variables in manifests use `${VAR}` syntax — Flux resolves them at runtime from the `cluster-config` ConfigMap (sourced from `clustersettings.secret.yaml`).
 
-The Kubernetes directory is layered with explicit dependencies:
-
-| Layer | Path | Purpose |
-|---|---|---|
-| `flux-system` | `kubernetes/flux-system/` | FluxCD bootstrap, SOPS secret, GitRepository |
-| `kube-system` | `kubernetes/kube-system/` | Core components: Cilium CNI, metrics-server, descheduler, kubelet-csr-approver |
-| `system` | `kubernetes/system/` | Platform infra: cert-manager, CloudNative-PG, Flux Operator (web UI `flux.${DOMAIN_0}`), MetalLB, kube-prometheus-stack, Spegel, truenas-csi (default StorageClass `truenas-iscsi`), VolSync |
-| `core` | `kubernetes/core/` | Cluster services: Blocky DNS, ClusterIssuers, MetalLB config, system-upgrade-controller |
-| `networking` | `kubernetes/networking/` | Envoy Gateway (internal and external Gateway), Tailscale |
-| `apps` | `kubernetes/apps/` | User applications: Authelia, LLDAP, Grafana, Vaultwarden, etc. |
-
 ## Adding a New Application
-
-Each app follows this structure:
-```
-clusters/main/kubernetes/apps/<app-name>/
-  ks.yaml               # FluxCD Kustomization (entry point)
-  app/
-    kustomization.yaml  # Kustomize config
-    namespace.yaml      # Namespace (if needed)
-    helm-release.yaml   # HelmRelease resource
-    values-sec.yaml     # SOPS-encrypted Helm values (if sensitive)
-```
 
 1. Create `ks.yaml` pointing to `clusters/main/kubernetes/apps/<app-name>/app`
 2. Reference it in `clusters/main/kubernetes/apps/kustomization.yaml`
